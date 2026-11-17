@@ -4,12 +4,12 @@ import { useSiteContent } from '../../lib/api.js';
 
 /* Fallback = current copy; admin can override via Admin → Content. */
 const FALLBACK = {
-  eyebrow: 'Welcome to Shakti Textile',
+  eyebrow: 'Welcome to Shakti Global Tex',
   title: 'We Weave What You Imagine',
   paragraphs: [
-    'At Shakti Textile, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
+    'At Shakti Global Tex, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
     'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability.',
-    'Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Textile is your reliable partner for stylish and functional home decor solutions.',
+    'Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Global Tex is your reliable partner for stylish and functional home decor solutions.',
   ],
   ctaLabel: 'More About Us',
   ctaTo: '/about',

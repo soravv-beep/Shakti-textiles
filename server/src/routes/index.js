@@ -60,6 +60,7 @@ router.get('/auth/me', requireAdmin, authController.me);
 
 /* ── Admin (JWT protected) ─────────────────────────────── */
 router.get('/admin/enquiries', requireAdmin, adminController.listEnquiries);
+router.get('/admin/contacts', requireAdmin, adminController.listContacts);
 router.patch('/admin/enquiries/:id', requireAdmin, adminController.updateEnquiryStatus);
 router.delete('/admin/enquiries/:id', requireAdmin, adminController.deleteEnquiry);
 

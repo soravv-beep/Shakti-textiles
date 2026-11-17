@@ -1,8 +1,9 @@
-# Shakti Textiles — Full-Stack B2B Website
+# Shakti Global Tex — Full-Stack B2B Website
 
-Proof-led, export-grade website for a narrow-woven elastics & technical webbing
-manufacturer (Surat, India). React + Vite + Tailwind frontend, Express + MongoDB
-backend, with an admin dashboard for enquiries, catalogue and content.
+Proof-led, export-grade website for a handcrafted home-textile manufacturer
+(rugs, cushions, poufs, bathmats and throws — Panipat, India). React + Vite +
+Tailwind frontend, Express + MongoDB backend, with an admin dashboard for
+enquiries, catalogue and content.
 
 > All numbers, people and certifications in the seed data are **placeholders**
 > for the client to verify — every figure is editable via `/admin` (no deploys
@@ -20,8 +21,11 @@ cd server && npm install && npm run dev
 cd client && npm install && npm run dev
 ```
 
-Without `MONGODB_URI` the API runs on a built-in **in-memory store** pre-seeded
-with the full catalogue — perfect for demos; data resets on restart.
+Without `MONGODB_URI` the API runs on a built-in **file-backed store**
+(`server/data/store.json`) pre-seeded with the full catalogue — perfect for
+demos. Enquiries, admin accounts and content edits survive restarts; delete that
+file to re-seed. Set `MONGODB_URI` for real hosting (the API switches to Mongo
+automatically).
 
 ## Production mode (MongoDB Atlas)
 
@@ -44,7 +48,7 @@ The admin UI lives at `/admin` and is intentionally **not linked** from public n
 │   ├── src/components/        hero, stat-strip, cert-grid, product cards,
 │   │                          industry explorer, timeline, testimonials,
 │   │                          enquiry modal, chat widget (all reusable)
-│   ├── src/pages/             Home, Products, ProductDetail, Industries,
+│   ├── src/pages/             Home, Products, ProductDetail,
 │   │                          About, Contact, 404 + admin/*
 │   ├── src/lib/api.js         TanStack Query hooks for every endpoint
 │   └── tailwind.config.js     ruby / blush / crimson / bordeaux tokens
@@ -94,7 +98,8 @@ closing banner.
 
 ```
 POST   /api/auth/login            POST /api/auth/logout     GET /api/auth/me
-GET    /api/admin/enquiries       PATCH /api/admin/enquiries/:id   (status pipeline)
+GET    /api/admin/enquiries       PATCH  /api/admin/enquiries/:id   (status pipeline)
+GET    /api/admin/contacts        (Contact-page messages)
 GET    /api/admin/products        POST /api/admin/products   (multipart image)
 PATCH  /api/admin/products/:id    DELETE /api/admin/products/:id
 GET    /api/admin/testimonials    POST /api/admin/testimonials

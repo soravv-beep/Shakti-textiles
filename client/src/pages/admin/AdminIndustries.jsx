@@ -68,7 +68,7 @@ export default function AdminIndustries() {
       <div className="max-w-3xl">
         <h1 className="text-2xl font-bold text-ruby">{draft._id ? `Edit — ${draft.name}` : 'New industry'}</h1>
         <p className="mt-1 text-sm text-bordeaux/70">
-          This powers the “Industries & applications” explorer on the homepage and Industries page.
+          This powers the “Industries & applications” explorer on the homepage.
         </p>
         <form className="card mt-6 grid gap-4 p-6" onSubmit={onSave}>
           <div className="grid gap-4 sm:grid-cols-3">

@@ -1515,12 +1515,12 @@ const HERO_SLIDES = [
  */
 const SITE_CONTENT = {
   welcome: {
-    eyebrow: 'Welcome to Shakti Textile',
+    eyebrow: 'Welcome to Shakti Global Tex',
     title: 'We Weave What You Imagine',
     paragraphs: [
-      'At Shakti Textile, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
+      'At Shakti Global Tex, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
       'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability.',
-      'Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Textile is your reliable partner for stylish and functional home decor solutions.',
+      'Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Global Tex is your reliable partner for stylish and functional home decor solutions.',
     ],
     ctaLabel: 'More About Us',
     ctaTo: '/about',
@@ -1562,11 +1562,11 @@ const SITE_CONTENT = {
     active: true,
   },
   about: {
-    eyebrow: 'Welcome to Shakti Textile',
+    eyebrow: 'Welcome to Shakti Global Tex',
     title: 'We Weave What You Imagine',
-    intro: 'At Shakti Textile, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
+    intro: 'At Shakti Global Tex, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
     craftedTitle: 'Crafted with care',
-    craftedText: 'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability. Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Textile is your reliable partner for stylish and functional home decor solutions.',
+    craftedText: 'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability. Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Global Tex is your reliable partner for stylish and functional home decor solutions.',
     milestones: [
       { year: '1994', text: 'Founded as a family weaving workshop serving local traders in Panipat.' },
       { year: '2001', text: 'First export order — handloom dhurries to a UK home retailer.' },
@@ -1592,18 +1592,18 @@ const SITE_CONTENT = {
   },
   contactPage: {
     address: 'Panipat, Haryana, India',
-    phone: '+91 70154 83332',
-    phoneHref: '+917015483332',
-    email: 'merchant@shaktitextile.com',
+    phone: '+91 90535 91999',
+    phoneHref: '+919053591999',
+    email: 'info@shaktiglobaltex.com',
     hours: 'Monday–Saturday · 9:00–19:00 IST · replies within 24 h',
     active: true,
   },
   footer: {
     blurb: 'Manufacturer and exporter of handcrafted home textiles — rugs, carpets, cushions, poufs, bathmats and throws. Serving hospitality, retail and interior buyers across 18+ countries from India.',
     address: 'Panipat, Haryana, India',
-    phone: '+91 70154 83332',
-    phoneHref: '+917015483332',
-    email: 'merchant@shaktitextile.com',
+    phone: '+91 90535 91999',
+    phoneHref: '+919053591999',
+    email: 'info@shaktiglobaltex.com',
     tagline: 'We Weave What You Imagine — from the heart of Panipat',
     active: true,
   },

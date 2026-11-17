@@ -2,7 +2,7 @@
   "name": "shakti-textiles",
   "version": "1.0.0",
   "private": true,
-  "description": "Shakti Textiles — full-stack B2B website (Express API + React client)",
+  "description": "Shakti Global Tex — full-stack B2B website (Express API + React client)",
   "scripts": {
     "dev": "concurrently -n api,web -c red,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "devc": "node dev-clean.js && npm run dev",

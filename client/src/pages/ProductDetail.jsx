@@ -91,16 +91,14 @@ export default function ProductDetail() {
               </table>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-1.5">
-              {(product.certifications ?? []).map((c) => (
-                <span key={c} className="inline-flex items-center rounded-full border border-ruby/30 px-3 py-1 text-xs font-medium text-ruby">{c}</span>
-              ))}
-              {(product.industries ?? []).map((i) => <span key={i} className="pill">{i}</span>)}
-            </div>
+            {(product.industries ?? []).length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-1.5">
+                {(product.industries ?? []).map((i) => <span key={i} className="pill">{i}</span>)}
+              </div>
+            )}
 
             <div className="mt-8 flex flex-wrap gap-3">
               <button onClick={() => openEnquiry(product.slug)} className="btn-primary">Request a sample of {product.name}</button>
-              <Link to="/contact" className="btn-ghost">Ask an engineer</Link>
             </div>
           </div>
         </div>

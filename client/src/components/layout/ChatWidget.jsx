@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEnquiry } from '../../context/EnquiryContext.jsx';
 
-const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '917015483332';
+const WHATSAPP_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '919053591999';
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);

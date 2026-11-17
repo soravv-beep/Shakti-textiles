@@ -269,9 +269,10 @@ function sanitizeProductBody(body) {
   }
   for (const f of ['industries', 'certifications', 'tags', 'benefits']) {
     if (body[f] !== undefined) {
+      // Admin forms send one item per line; API clients usually send commas.
       out[f] = Array.isArray(body[f])
         ? body[f]
-        : String(body[f]).split(',').map((x) => x.trim()).filter(Boolean);
+        : String(body[f]).split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
     }
   }
   if (body.specs !== undefined) {
@@ -455,7 +456,10 @@ async function adminUpsertCertificate(key, body) {
       { new: true, upsert: true, setDefaultsOnInsert: true },
     ).lean();
   }
-  return memory.updateWhere('certificates', { key }, { name, description, fileUrl, fileName });
+  const patch = { name, description, fileUrl, fileName };
+  const existing = await memory.findOne('certificates', { key });
+  if (existing) return memory.updateById('certificates', existing._id, patch);
+  return memory.insert('certificates', { key, ...patch });
 }
 
 /* Admin collections listing (for the dashboard sidebar counts) */

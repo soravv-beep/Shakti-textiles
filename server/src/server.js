@@ -5,6 +5,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
 const connectDB = require('./config/db');
 const createApp = require('./app');
+const data = require('./services/data');
 
 let memoryStore = null;
 async function getStore() {
@@ -18,6 +19,9 @@ async function main() {
   if (!ok) {
     store = await getStore();
   }
+  // Tell the data layer which backend is live. Without this every controller
+  // silently stays on the in-memory driver even when Mongo is connected.
+  data.setDriver(driver);
 
   const app = createApp({ store });
   const parsedPort = Number(process.env.PORT);
@@ -25,7 +29,7 @@ async function main() {
   const server = http.createServer(app);
 
   server.listen(PORT, () => {
-    console.log(`[server] Shakti Textiles API on http://localhost:${PORT} (driver: ${driver})`);
+    console.log(`[server] Shakti Global Tex API on http://localhost:${PORT} (driver: ${driver})`);
   });
 
   server.on('error', (err) => {

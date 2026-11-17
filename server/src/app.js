@@ -24,8 +24,12 @@ function createApp({ store = null } = {}) {
   const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   app.use('/api', cors({
-    origin: (origin, cb) => (!origin || origins.includes(String(origin).toLowerCase()) ? cb(null, true)
-      : cb(new Error('Not allowed by CORS'))),
+    origin: (origin, cb) => {
+      if (!origin || origins.includes(String(origin).toLowerCase())) return cb(null, true);
+      const err = new Error('Not allowed by CORS');
+      err.status = 403; // report a blocked origin as 403, not a 500
+      return cb(err);
+    },
     credentials: true,
   }));
 

@@ -4,7 +4,6 @@ import { useEnquiry } from '../../context/EnquiryContext.jsx';
 
 const LINKS = [
   { to: '/products', label: 'Products' },
-  { to: '/industries', label: 'Industries' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
 ];

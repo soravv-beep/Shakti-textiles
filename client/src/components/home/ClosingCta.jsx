@@ -75,7 +75,7 @@ export default function ClosingCta() {
           )}
           {c.whatsappLabel && (
             <a
-              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '917015483332'}`}
+              href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || '919053591999'}`}
               target="_blank"
               rel="noreferrer"
               className="btn-ghost-light"

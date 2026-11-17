@@ -124,7 +124,7 @@ export default function Hero() {
           src={s.img}
           alt={i === index ? s.alt : ''}
           loading={i === 0 ? 'eager' : 'lazy'}
-          fetchpriority={i === 0 ? 'high' : undefined}
+          fetchPriority={i === 0 ? 'high' : undefined}
           aria-hidden={i !== index}
           className={`absolute inset-0 -z-10 h-full w-full object-cover transition-opacity duration-1000 ease-out ${
             i === index ? 'opacity-100' : 'opacity-0'

@@ -7,11 +7,11 @@ import { useSiteContent } from '../lib/api.js';
 
 /* Fallback = current copy; admin can override via Admin → Content → About page. */
 const FALLBACK = {
-  eyebrow: 'Welcome to Shakti Textile',
+  eyebrow: 'Welcome to Shakti Global Tex',
   title: 'We Weave What You Imagine',
-  intro: 'At Shakti Textile, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
+  intro: 'At Shakti Global Tex, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
   craftedTitle: 'Crafted with care',
-  craftedText: 'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability. Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Textile is your reliable partner for stylish and functional home decor solutions.',
+  craftedText: 'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability. Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Global Tex is your reliable partner for stylish and functional home decor solutions.',
   milestones: [
     { year: '1994', text: 'Founded as a family weaving workshop serving local traders in Panipat.' },
     { year: '2001', text: 'First export order — handloom dhurries to a UK home retailer.' },
@@ -43,40 +43,25 @@ export default function About() {
           description={c.intro}
         />
 
-        <div id="facility" className="card mt-10 grid gap-6 p-8 md:grid-cols-2">
-          <div>
-            <h2 className="text-xl font-bold text-ruby">{c.craftedTitle}</h2>
-            <p className="mt-3 text-sm leading-relaxed text-bordeaux/80">{c.craftedText}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="rounded-lg bg-blush p-4">
-              <p className="tabular text-2xl font-bold text-ruby">42,000</p>
-              <p className="text-xs text-bordeaux/70">sq ft built-up area</p>
-            </div>
-            <div className="rounded-lg bg-blush p-4">
-              <p className="tabular text-2xl font-bold text-ruby">120+</p>
-              <p className="text-xs text-bordeaux/70">artisan & loom stations</p>
-            </div>
-            <div className="rounded-lg bg-blush p-4">
-              <p className="tabular text-2xl font-bold text-ruby">6</p>
-              <p className="text-xs text-bordeaux/70">days a week</p>
-            </div>
-            <div className="rounded-lg bg-blush p-4">
-              <p className="tabular text-2xl font-bold text-ruby">40%</p>
-              <p className="text-xs text-bordeaux/70">solar-powered load</p>
-            </div>
-          </div>
+        <div id="facility" className="card mt-10 p-8">
+          <h2 className="text-xl font-bold text-ruby">{c.craftedTitle}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-bordeaux/80">{c.craftedText}</p>
         </div>
 
-        <h2 className="mt-16 text-2xl font-bold text-ruby">Milestones</h2>
-        <ol className="mt-8 space-y-6">
-          {(c.milestones ?? []).map((m) => (
-            <li key={m.year} className="flex items-start gap-5">
-              <span className="tabular flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-ruby font-bold text-white">{m.year}</span>
-              <p className="pt-2.5 text-sm leading-relaxed text-bordeaux">{m.text}</p>
-            </li>
-          ))}
-        </ol>
+        {(c.milestones ?? []).length > 0 && (
+          <div id="milestones" className="mt-16">
+            <h2 className="text-2xl font-bold text-ruby">Milestones</h2>
+            <ol className="mt-6 space-y-6 border-l-2 border-bordeaux/15 pl-6">
+              {(c.milestones ?? []).filter((m) => m.text).map((m, i) => (
+                <li key={`${m.year || 'y'}-${i}`} className="relative">
+                  <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-ruby ring-4 ring-blush" aria-hidden="true" />
+                  {m.year && <p className="tabular text-sm font-bold text-ruby">{m.year}</p>}
+                  <p className="mt-0.5 text-sm leading-relaxed text-bordeaux/80">{m.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
         <div id="clients" className="mt-16">
           <h2 className="text-2xl font-bold text-ruby">What buyers say</h2>
@@ -89,7 +74,7 @@ export default function About() {
 
       <div className="bg-white py-16">
         <div className="container-x">
-          <SectionHeading eyebrow="Why choose Shakti Textile" title="Comfort, style and value that lasts" />
+          <SectionHeading eyebrow="Why choose Shakti Global Tex" title="Comfort, style and value that lasts" />
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             {(c.values ?? []).map((v) => (
               <div key={v.title} className="rounded-xl border border-bordeaux/10 bg-blush p-6">

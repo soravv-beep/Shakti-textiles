@@ -5,9 +5,9 @@ import { useSiteContent } from '../../lib/api.js';
 const FALLBACK = {
   blurb: 'Manufacturer and exporter of handcrafted home textiles — rugs, carpets, cushions, poufs, bathmats and throws. Serving hospitality, retail and interior buyers across 18+ countries from India.',
   address: 'Panipat, Haryana, India',
-  phone: '+91 70154 83332',
-  phoneHref: '+917015483332',
-  email: 'merchant@shaktitextile.com',
+  phone: '+91 90535 91999',
+  phoneHref: '+919053591999',
+  email: 'info@shaktiglobaltex.com',
   tagline: 'We Weave What You Imagine — from the heart of Panipat',
 };
 
@@ -21,19 +21,12 @@ export default function Footer() {
         <div className="md:col-span-2">
           <img src="/logo.png" alt="Shakti Global Tex" className="h-10 w-auto rounded-md" />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-blush/80">{c.blurb}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span className="rounded-full border border-blush/25 px-3 py-1 text-xs text-blush/90">OEKO-TEX</span>
-            <span className="rounded-full border border-blush/25 px-3 py-1 text-xs text-blush/90">GRS</span>
-            <span className="rounded-full border border-blush/25 px-3 py-1 text-xs text-blush/90">ISO 9001</span>
-            <span className="rounded-full border border-blush/25 px-3 py-1 text-xs text-blush/90">SEDEX</span>
-          </div>
         </div>
 
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-wider text-blush/60">Explore</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link className="text-blush/85 transition-colors hover:text-white hover:underline" to="/products">Products</Link></li>
-            <li><Link className="text-blush/85 transition-colors hover:text-white hover:underline" to="/industries">Industries</Link></li>
             <li><Link className="text-blush/85 transition-colors hover:text-white hover:underline" to="/about">About</Link></li>
             <li><Link className="text-blush/85 transition-colors hover:text-white hover:underline" to="/contact">Contact</Link></li>
           </ul>
@@ -55,7 +48,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-blush/15">
-        <div className="container-x flex flex-col items-center justify-between gap-2 py-5 text-xs text-blush/60 sm:flex-row">            <span>© {new Date().getFullYear()} Shakti Textile. All rights reserved.</span>
+        <div className="container-x flex flex-col items-center justify-between gap-2 py-5 text-xs text-blush/60 sm:flex-row">            <span>© {new Date().getFullYear()} Shakti Global Tex. All rights reserved.</span>
             <span>{c.tagline}</span>
         </div>
       </div>

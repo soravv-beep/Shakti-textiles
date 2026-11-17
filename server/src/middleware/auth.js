@@ -33,7 +33,7 @@ async function requireAdmin(req, res, next) {
   const bearer = req.headers.authorization && req.headers.authorization.startsWith('Bearer ')
     ? req.headers.authorization.slice(7)
     : null;
-  const token = req.cookies ? req.cookies[COOKIE_NAME] : null || bearer;
+  const token = (req.cookies && req.cookies[COOKIE_NAME]) || bearer;
   if (!token) {
     return res.status(401).json({ success: false, message: 'Authentication required. Please sign in.' });
   }

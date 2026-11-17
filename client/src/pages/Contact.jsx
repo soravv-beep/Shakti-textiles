@@ -7,9 +7,9 @@ import Spinner from '../components/ui/Spinner.jsx';
 
 const FALLBACK = {
   address: 'Panipat, Haryana, India',
-  phone: '+91 70154 83332',
-  phoneHref: '+917015483332',
-  email: 'merchant@shaktitextile.com',
+  phone: '+91 90535 91999',
+  phoneHref: '+919053591999',
+  email: 'info@shaktiglobaltex.com',
   hours: 'Monday–Saturday · 9:00–19:00 IST · replies within 24 h',
 };
 

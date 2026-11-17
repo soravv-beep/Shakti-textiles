@@ -59,7 +59,11 @@ export default function AdminProducts() {
 
   async function onSave(e) {
     e.preventDefault();
-    const body = { ...form, specs: specsText };
+    // Send real arrays: a "Label: Value" spec string is not JSON, so posting it
+    // raw used to wipe the whole spec table on every save without a new image.
+    const specs = textToSpecs(specsText);
+    const benefits = String(form.benefits || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const body = { ...form, specs, benefits };
     const files = imageFile ? { image: imageFile } : null;
     const mutation = editing === 'new' ? create : update;
     const id = editing === 'new' ? null : editing._id;
@@ -68,7 +72,8 @@ export default function AdminProducts() {
     if (files) {
       const fd = new FormData();
       Object.entries(body).forEach(([k, v]) => {
-        if (k === 'specs') fd.append('specs', JSON.stringify(textToSpecs(specsText)));
+        if (k === 'specs') fd.append('specs', JSON.stringify(specs));
+        else if (k === 'benefits') fd.append('benefits', benefits.join('\n'));
         else fd.append(k, v);
       });
       fd.append('image', imageFile);

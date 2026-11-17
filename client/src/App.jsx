@@ -8,13 +8,13 @@ import { ToastViewport } from './components/ui/Toast.jsx';
 import Home from './pages/Home.jsx';
 import Products from './pages/Products.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
-import Industries from './pages/Industries.jsx';
 import About from './pages/About.jsx';
 import Contact from './pages/Contact.jsx';
 import NotFound from './pages/NotFound.jsx';
 import AdminLogin from './pages/admin/AdminLogin.jsx';
 import AdminLayout from './pages/admin/AdminLayout.jsx';
 import AdminEnquiries from './pages/admin/AdminEnquiries.jsx';
+import AdminContacts from './pages/admin/AdminContacts.jsx';
 import AdminProducts from './pages/admin/AdminProducts.jsx';
 import AdminTestimonials from './pages/admin/AdminTestimonials.jsx';
 import AdminStats from './pages/admin/AdminStats.jsx';
@@ -44,17 +44,22 @@ export default function App() {
       <div className="min-h-screen bg-blush">
         <ScrollToTop />
         <Routes>
-          <Route path="/admin" element={<AdminLogin />} />
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route path="enquiries" element={<AdminEnquiries />} />
-            <Route path="products" element={<AdminProducts />} />
-            <Route path="testimonials" element={<AdminTestimonials />} />
-            <Route path="stats" element={<AdminStats />} />
-            <Route path="certificates" element={<AdminCertificates />} />
-            <Route path="hero" element={<AdminHero />} />
-            <Route path="industries" element={<AdminIndustries />} />
-            <Route path="content" element={<AdminContent />} />
-            <Route path="accounts" element={<AdminAccounts />} />
+          {/* One /admin branch: index = login, everything else sits behind
+              AdminLayout's session guard. */}
+          <Route path="/admin">
+            <Route index element={<AdminLogin />} />
+            <Route element={<AdminLayout />}>
+              <Route path="enquiries" element={<AdminEnquiries />} />
+              <Route path="contacts" element={<AdminContacts />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="testimonials" element={<AdminTestimonials />} />
+              <Route path="stats" element={<AdminStats />} />
+              <Route path="certificates" element={<AdminCertificates />} />
+              <Route path="hero" element={<AdminHero />} />
+              <Route path="industries" element={<AdminIndustries />} />
+              <Route path="content" element={<AdminContent />} />
+              <Route path="accounts" element={<AdminAccounts />} />
+            </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -71,7 +76,6 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
-          <Route path="/industries" element={<Industries />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />

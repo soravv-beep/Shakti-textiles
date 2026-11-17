@@ -15,7 +15,7 @@ if (process.env.SMTP_HOST && process.env.SMTP_USER) {
 }
 
 function fromAddress() {
-  return process.env.MAIL_FROM || 'Shakti Textiles <sales@shaktitextiles.com>';
+  return process.env.MAIL_FROM || 'Shakti Global Tex <info@shaktiglobaltex.com>';
 }
 
 async function send(to, subject, text) {
@@ -28,7 +28,7 @@ async function send(to, subject, text) {
 
 async function sendEnquiryAlert(enquiry) {
   return send(
-    process.env.ENQUIRY_NOTIFY_EMAIL || 'sales@shaktitextiles.com',
+    process.env.ENQUIRY_NOTIFY_EMAIL || 'info@shaktiglobaltex.com',
     `New ${enquiry.status || 'NEW'} enquiry — ${enquiry.name}${enquiry.company ? ` (${enquiry.company})` : ''}`,
     [
       `Product: ${enquiry.product || '—'}`,
@@ -44,22 +44,22 @@ async function sendEnquiryAlert(enquiry) {
 async function sendEnquiryConfirmation(enquiry) {
   return send(
     enquiry.email,
-    'We received your sample request — Shakti Textiles',
+    'We received your sample request — Shakti Global Tex',
     [
       `Hello ${enquiry.name},`,
       '',
-      'Thank you for contacting Shakti Textiles. Our export desk will reach you within 24 hours with specifications and pricing.',
+      'Thank you for contacting Shakti Global Tex. Our export desk will reach you within 24 hours with specifications and pricing.',
       '',
       `Your reference: ${enquiry.product || 'General enquiry'}`,
       '',
-      '— Shakti Textiles, Surat, India',
+      '— Shakti Global Tex, Panipat, India',
     ].join('\n'),
   );
 }
 
 async function sendContactAlert(contact) {
   return send(
-    process.env.ENQUIRY_NOTIFY_EMAIL || 'sales@shaktitextiles.com',
+    process.env.ENQUIRY_NOTIFY_EMAIL || 'info@shaktiglobaltex.com',
     `Website contact — ${contact.name}`,
     `Email: ${contact.email}\nCompany: ${contact.company || '—'}\n\n${contact.message}`,
   );

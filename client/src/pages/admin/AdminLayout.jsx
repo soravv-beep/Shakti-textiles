@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 const NAV = [
   { to: '/admin/enquiries', label: 'Enquiries' },
+  { to: '/admin/contacts', label: 'Contact messages' },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/hero', label: 'Hero slides' },
   { to: '/admin/content', label: 'Website content' },

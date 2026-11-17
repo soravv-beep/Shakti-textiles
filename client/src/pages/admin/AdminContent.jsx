@@ -60,9 +60,9 @@ function toBody(key, form) {
   if (key === 'process') {
     return {
       eyebrow: form.eyebrow, title: form.title, description: form.description, active: form.active,
-      steps: form.stepsText.split('\n').map((line) => {
+      steps: form.stepsText.split('\n').map((line, i) => {
         const [label, desc, tag] = line.split('|').map((s) => s.trim());
-        return label || desc ? { label: label || '', desc: desc || '', tag: tag || `Step ${line.length ? '' : ''}` } : null;
+        return label || desc ? { label: label || '', desc: desc || '', tag: tag || `Step ${i + 1}` } : null;
       }).filter(Boolean),
     };
   }

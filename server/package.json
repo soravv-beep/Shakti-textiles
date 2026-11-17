@@ -2,7 +2,7 @@
   "name": "shakti-textiles-server",
   "version": "1.0.0",
   "private": true,
-  "description": "REST API for Shakti Textiles B2B website (MongoDB + Mongoose)",
+  "description": "REST API for Shakti Global Tex B2B website (MongoDB + Mongoose)",
   "main": "src/server.js",
   "type": "commonjs",
   "engines": {

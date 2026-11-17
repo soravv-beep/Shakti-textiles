@@ -12,6 +12,14 @@ exports.listEnquiries = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+/* GET /api/admin/contacts — messages from the Contact page */
+exports.listContacts = async (req, res, next) => {
+  try {
+    const contacts = await data.adminListContacts();
+    res.json({ success: true, data: contacts });
+  } catch (err) { next(err); }
+};
+
 /* PATCH /api/admin/enquiries/:id */
 exports.updateEnquiryStatus = async (req, res, next) => {
   try {
