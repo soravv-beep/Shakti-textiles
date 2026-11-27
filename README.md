@@ -152,6 +152,33 @@ CLIENT_ORIGIN=https://your-app.onrender.com   # optional: same-origin is always 
 MONGODB_URI=mongodb+srv://…            # strongly recommended, see below
 ```
 
+### Hostinger (shared hosting with Node.js, or a VPS)
+
+Hostinger disks are **persistent**, so the file store and uploaded images survive
+deploys — Mongo is optional there. Keep `server/data/store.json` and
+`server/uploads/` in your backups; they are the database.
+
+**Shared hosting (hPanel → Advanced → Node.js):**
+
+1. Build locally: `npm run build --prefix client` → produces `client/dist`.
+2. Upload `server/` (without `node_modules`), `client/dist/`, and the root
+   `package.json` so the layout stays `…/server` + `…/client/dist` next to each other.
+3. hPanel → Node.js → Create Application: root `server`, startup file
+   `src/server.js`, Node 20 → then **Run NPM Install**.
+4. Environment variables (hPanel panel or `server/.env`): `NODE_ENV=production`,
+   `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLIENT_ORIGIN=https://yourdomain.com`.
+   Do **not** set `PORT` — the host injects it. A unix socket path in `PORT` is
+   supported too.
+5. Install the free SSL **before** signing in: cookies are `secure` in production,
+   so login only works over HTTPS.
+6. Restart, then check `/api/health` (expect the site to load, `driver: memory`)
+   and `/admin`.
+7. If uploads fail with `EACCES`, `chmod -R 775 server/uploads server/data`.
+
+**VPS (Ubuntu):** `git clone` → `npm ci` (root, server, client with `--include=dev`)
+→ `npm run build --prefix client` → `server/.env` → `pm2 start server/src/server.js`
+→ Nginx proxy to port 5000 with `client_max_body_size 6M;` → `certbot --nginx`.
+
 ### Data persistence (read this before going live)
 
 Without `MONGODB_URI` the API uses the file store (`server/data/store.json`).

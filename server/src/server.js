@@ -1,4 +1,6 @@
-require('dotenv').config();
+/* Explicit path: shared hosts and process managers rarely start the app from
+   the server/ directory, and dotenv's default is cwd/.env. */
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const http = require('http');
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
@@ -31,7 +33,7 @@ async function main() {
   if (!ok) {
     store = await getStore();
     if (process.env.NODE_ENV === 'production') {
-      console.warn('[server] WARNING: file store in production — most hosts wipe the disk on deploy/restart, so enquiries and admin edits will be lost. Set MONGODB_URI (free Atlas tier is enough).');
+      console.warn('[server] NOTE: file store in production — data lives in server/data/store.json and uploads in server/uploads. That is fine on a VPS/Hostinger disk; on hosts with an ephemeral filesystem (Render, Railway, Heroku) it is wiped on every deploy, so set MONGODB_URI there.');
     }
   }
   // Tell the data layer which backend is live. Without this every controller
@@ -39,12 +41,15 @@ async function main() {
   data.setDriver(driver);
 
   const app = createApp({ store });
-  const parsedPort = Number(process.env.PORT);
-  const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 5000;
+  /* Shared hosting (Passenger/cPanel) sometimes passes a unix socket path in
+     PORT instead of a number — listen() accepts either. */
+  const portEnv = String(process.env.PORT || '').trim();
+  const PORT = /^\d+$/.test(portEnv) ? Number(portEnv) : (portEnv || 5000);
   const server = http.createServer(app);
 
   server.listen(PORT, () => {
-    console.log(`[server] Shakti Global Tex API on http://localhost:${PORT} (driver: ${driver})`);
+    const where = typeof PORT === 'number' ? `http://localhost:${PORT}` : `socket ${PORT}`;
+    console.log(`[server] Shakti Global Tex API on ${where} (driver: ${driver})`);
   });
 
   server.on('error', (err) => {

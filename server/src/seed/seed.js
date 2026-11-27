@@ -4,7 +4,7 @@
  * - Memory mode: prints the dev admin credentials created lazily on first run.
  */
 
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '..', '..', '.env') });
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const models = require('../models');

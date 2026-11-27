@@ -1,4 +1,6 @@
-require('dotenv').config();
+/* Explicit path so the env file is found even when the host starts the app
+   from a different working directory (Hostinger/Passenger, PM2, systemd). */
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -58,6 +60,9 @@ function createApp({ store = null } = {}) {
      API keeps running on its own. */
   const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
   const clientIndex = path.join(clientDist, 'index.html');
+  if (!fs.existsSync(clientIndex) && process.env.NODE_ENV === 'production') {
+    console.warn('[server] client/dist not found — the API is running but the website will 404. Run `npm run build` (or upload client/dist) and restart.');
+  }
   if (fs.existsSync(clientIndex)) {
     /* redirect:false — Vite copies client/public/products/ into dist, and the
        default directory redirect would turn the /products page into a 301 to

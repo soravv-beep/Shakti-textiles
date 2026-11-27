@@ -5,7 +5,13 @@ const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..', '..', 'uploads');
 
 function ensureDir() {
-  fs.mkdirSync(ROOT, { recursive: true });
+  try {
+    fs.mkdirSync(ROOT, { recursive: true });
+  } catch (err) {
+    /* Don't take the whole site down on a permissions problem: browsing and
+       enquiries keep working, only uploads fail (with a clear server log). */
+    console.error(`[upload] cannot create ${ROOT} (${err.code || err.message}). Fix permissions, e.g. chmod 775 server/uploads`);
+  }
 }
 
 /** Multer disk storage: /uploads/<kind>-<random><ext>, images and PDFs only, ≤5 MB. */
