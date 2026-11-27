@@ -13,7 +13,12 @@ const { makeUploader } = require('../middleware/upload');
 const router = express.Router();
 
 /* ── Health ────────────────────────────────────────────── */
-router.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok', uptime: process.uptime() } }));
+/* `driver` tells you whether MONGODB_URI actually connected on the host
+   ('mongoose') or the server quietly fell back to the file store. */
+router.get('/health', (_req, res) => res.json({
+  success: true,
+  data: { status: 'ok', uptime: process.uptime(), driver: require('../services/data').getDriver() },
+}));
 
 /* ── Public content endpoints ──────────────────────────── */
 router.get('/products', publicController.getProducts);

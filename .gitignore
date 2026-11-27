@@ -11,3 +11,6 @@ uploads/
 # pe na jaye. Server first run pe khud seed ho jata hai.
 server/data/
 .freebuff/
+
+# Local UI review captures
+screenshots/

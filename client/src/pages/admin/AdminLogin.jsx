@@ -32,7 +32,11 @@ export default function AdminLogin() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-bordeaux px-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
-        <img src="/logo.png" alt="Shakti Global Tex" className="mx-auto h-12 w-auto rounded-md" />
+        {/* The logo artwork is white — it needs the dark plate to be visible
+            on the white sign-in card. */}
+        <div className="mx-auto w-fit rounded-lg bg-bordeaux px-4 py-3">
+          <img src="/logo.png" alt="Shakti Global Tex" className="h-8 w-auto" />
+        </div>
         <h1 className="mt-4 text-center text-xl font-bold text-ruby">Admin sign in</h1>
         <form className="mt-6 grid gap-4" onSubmit={onSubmit}>
           <div>
