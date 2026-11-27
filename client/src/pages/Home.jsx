@@ -1,7 +1,7 @@
 import Hero from '../components/home/Hero.jsx';
 import Welcome from '../components/home/Welcome.jsx';
 import StatStrip from '../components/home/StatStrip.jsx';
-import TrustedBy from '../components/home/TrustedBy.jsx';
+import MaterialLibrary from '../components/home/MaterialLibrary.jsx';
 import Certifications from '../components/home/Certifications.jsx';
 import ProductCarousel from '../components/home/ProductCarousel.jsx';
 import IndustryExplorer from '../components/home/IndustryExplorer.jsx';
@@ -15,7 +15,7 @@ export default function Home() {
       <Hero />
       <Welcome />
       <StatStrip />
-      <TrustedBy />
+      <MaterialLibrary />
       <Certifications />
       <ProductCarousel />
       <IndustryExplorer />

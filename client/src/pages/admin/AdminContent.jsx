@@ -1,7 +1,78 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAdminSiteContent, useAdminSiteContentMutations } from '../../lib/api.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
+
+const BASE = import.meta.env.VITE_API_URL || '';
+
+/* Uploads an image to /api/admin/uploads/media and stores the returned URL in
+   the content block, with a manual-URL fallback and a preview. */
+function MediaField({ id, label, hint, value, onChange }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef(null);
+
+  async function onPick(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`${BASE}/api/admin/uploads/media`, { method: 'POST', body: fd, credentials: 'include' });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.message || 'Upload failed.');
+      onChange(payload.data.url);
+      toast.success('Media uploaded — save the section to publish it.');
+    } catch (err) {
+      toast.error(err.message || 'Upload failed.');
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  }
+
+  return (
+    <div>
+      <label className="field-label" htmlFor={id}>{label}</label>
+      <div className="flex flex-wrap items-start gap-4">
+        {value ? (
+          <img src={value} alt="Selected media" className="h-24 w-36 shrink-0 rounded-lg border border-bordeaux/15 object-cover" />
+        ) : (
+          <div className="flex h-24 w-36 shrink-0 items-center justify-center rounded-lg border border-dashed border-bordeaux/25 text-xs text-bordeaux/45">
+            No media
+          </div>
+        )}
+        <div className="grid min-w-0 flex-1 gap-2">
+          <input
+            ref={inputRef}
+            id={id}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+            onChange={onPick}
+            disabled={busy}
+            className="field-input text-xs disabled:opacity-60"
+          />
+          <div className="flex items-center gap-3">
+            <input
+              className="field-input !py-1.5 text-xs"
+              placeholder="…or paste an image URL"
+              value={value || ''}
+              onChange={(e) => onChange(e.target.value)}
+              aria-label={`${label} URL`}
+            />
+            {value && (
+              <button type="button" onClick={() => onChange('')} className="shrink-0 text-xs font-semibold text-crimson hover:underline">
+                Remove
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-bordeaux/50">{hint || 'PNG, JPG, WebP or SVG · max 5 MB'}{busy ? ' · uploading…' : ''}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* Homepage content editor — every text block on the homepage, editable. */
 
@@ -16,11 +87,11 @@ const TABS = [
 ];
 
 const BLANKS = {
-  welcome: { eyebrow: '', title: '', paragraphs: '', ctaLabel: '', ctaTo: '/about', active: true },
+  welcome: { eyebrow: '', title: '', paragraphs: '', ctaLabel: '', ctaTo: '/about', image: '', active: true },
   process: { eyebrow: '', title: '', description: '', stepsText: '', active: true },
   closingCta: { title: '', highlight: '', description: '', primaryLabel: '', whatsappLabel: '', image: '', active: true },
   trustedBy: { eyebrow: '', title: '', partners: '', active: true },
-  about: { eyebrow: '', title: '', intro: '', craftedTitle: '', craftedText: '', milestonesText: '', valuesText: '', foundersText: '', active: true },
+  about: { eyebrow: '', title: '', intro: '', craftedTitle: '', craftedText: '', image: '', milestonesText: '', valuesText: '', foundersText: '', active: true },
   contactPage: { address: '', phone: '', phoneHref: '', email: '', hours: '', active: true },
   footer: { blurb: '', address: '', phone: '', phoneHref: '', email: '', tagline: '', active: true },
 };
@@ -54,7 +125,7 @@ function toBody(key, form) {
     return {
       eyebrow: form.eyebrow, title: form.title,
       paragraphs: form.paragraphs.split('\n').map((s) => s.trim()).filter(Boolean),
-      ctaLabel: form.ctaLabel, ctaTo: form.ctaTo, active: form.active,
+      ctaLabel: form.ctaLabel, ctaTo: form.ctaTo, image: form.image || '', active: form.active,
     };
   }
   if (key === 'process') {
@@ -75,7 +146,7 @@ function toBody(key, form) {
   if (key === 'about') {
     return {
       eyebrow: form.eyebrow, title: form.title, intro: form.intro,
-      craftedTitle: form.craftedTitle, craftedText: form.craftedText, active: form.active,
+      craftedTitle: form.craftedTitle, craftedText: form.craftedText, image: form.image || '', active: form.active,
       milestones: form.milestonesText.split('\n').map((line) => {
         const idx = line.indexOf('|');
         if (idx === -1) return line.trim() ? { year: '', text: line.trim() } : null;
@@ -96,7 +167,7 @@ function toBody(key, form) {
 }
 
 export default function AdminContent() {
-  const { data, isLoading } = useAdminSiteContent();
+  const { data, isLoading, isError, refetch } = useAdminSiteContent();
   const { update } = useAdminSiteContentMutations();
   const toast = useToast();
   const [tab, setTab] = useState('welcome');
@@ -106,7 +177,9 @@ export default function AdminContent() {
   const rows = data?.data ?? [];
 
   useEffect(() => {
-    if (loaded || isLoading) return;
+    // Never seed the editor from blanks on a failed load — saving would
+    // overwrite live content with empty strings.
+    if (loaded || isLoading || isError) return;
     const next = {};
     for (const t of TABS) {
       const row = rows.find((r) => r.key === t.key);
@@ -114,7 +187,7 @@ export default function AdminContent() {
     }
     setForms(next);
     setLoaded(true);
-  }, [rows, isLoading, loaded]);
+  }, [rows, isLoading, isError, loaded]);
 
   const form = forms[tab] ?? BLANKS[tab];
   const set = (field) => (e) =>
@@ -129,6 +202,19 @@ export default function AdminContent() {
         onSuccess: () => toast.success('Homepage updated — refresh the site to see it live.'),
         onError: (err) => toast.error(err.message || 'Save failed.'),
       },
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="card max-w-3xl p-6">
+        <h1 className="text-2xl font-bold text-ruby">Homepage content</h1>
+        <p className="mt-3 text-sm leading-relaxed text-crimson">
+          Could not load saved content. Editing stays disabled until the load succeeds, so a
+          failed fetch can never overwrite live copy with blanks.
+        </p>
+        <button onClick={() => refetch()} className="btn-primary mt-5">Retry load</button>
+      </div>
     );
   }
 
@@ -185,6 +271,13 @@ export default function AdminContent() {
                 <input id="wc-cta-to" className="field-input" value={form.ctaTo} onChange={set('ctaTo')} />
               </div>
             </div>
+            <MediaField
+              id="wc-image"
+              label="Section image (optional)"
+              hint="Shown beside the welcome text. PNG, JPG, WebP or SVG · max 5 MB"
+              value={form.image}
+              onChange={(v) => setForms((f) => ({ ...f, welcome: { ...f.welcome, image: v } }))}
+            />
           </>
         )}
 
@@ -237,10 +330,13 @@ export default function AdminContent() {
                 <input id="cc-wa" className="field-input" value={form.whatsappLabel} onChange={set('whatsappLabel')} />
               </div>
             </div>
-            <div>
-              <label className="field-label" htmlFor="cc-image">Background image URL (empty = default carpet showroom photo)</label>
-              <input id="cc-image" className="field-input" value={form.image} onChange={set('image')} placeholder="/hero/carpet-showroom.jpg" />
-            </div>
+            <MediaField
+              id="cc-image"
+              label="Background image (optional)"
+              hint="Empty = default carpet showroom photo. PNG, JPG, WebP or SVG · max 5 MB"
+              value={form.image}
+              onChange={(v) => setForms((f) => ({ ...f, closingCta: { ...f.closingCta, image: v } }))}
+            />
           </>
         )}
 
@@ -289,6 +385,13 @@ export default function AdminContent() {
               <label className="field-label" htmlFor="ab-ctx">Crafted-with-care text</label>
               <textarea id="ab-ctx" rows={4} className="field-input" value={form.craftedText} onChange={set('craftedText')} />
             </div>
+            <MediaField
+              id="ab-image"
+              label="Facility / craft image (optional)"
+              hint="Shown above the crafted-with-care text. PNG, JPG, WebP or SVG · max 5 MB"
+              value={form.image}
+              onChange={(v) => setForms((f) => ({ ...f, about: { ...f.about, image: v } }))}
+            />
             <div>
               <label className="field-label" htmlFor="ab-mile">Milestones (one per line — Year | Text)</label>
               <textarea id="ab-mile" rows={6} className="field-input font-mono text-xs" value={form.milestonesText} onChange={set('milestonesText')} />

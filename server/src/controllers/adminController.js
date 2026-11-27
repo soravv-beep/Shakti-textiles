@@ -20,6 +20,15 @@ exports.listContacts = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+/* DELETE /api/admin/contacts/:id — admin removes a message (spam/test cleanup) */
+exports.deleteContact = async (req, res, next) => {
+  try {
+    const contact = await data.adminDeleteContact(req.params.id);
+    if (!contact) return res.status(404).json({ success: false, message: 'Message not found.' });
+    res.json({ success: true, message: 'Message deleted.' });
+  } catch (err) { next(err); }
+};
+
 /* PATCH /api/admin/enquiries/:id */
 exports.updateEnquiryStatus = async (req, res, next) => {
   try {

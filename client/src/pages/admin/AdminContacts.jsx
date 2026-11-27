@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useAdminContacts } from '../../lib/api.js';
+import { useAdminContacts, useDeleteContact } from '../../lib/api.js';
+import { useToast } from '../../components/ui/Toast.jsx';
 
 export default function AdminContacts() {
   const { data, isLoading, isError } = useAdminContacts();
+  const remove = useDeleteContact();
+  const toast = useToast();
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState(null);
 
@@ -62,11 +65,25 @@ export default function AdminContacts() {
             {openId === c._id && (
               <div className="border-t border-bordeaux/10 bg-white px-5 py-4 text-sm">
                 <p className="whitespace-pre-line leading-relaxed text-bordeaux">{c.message}</p>
-                <div className="mt-4 flex flex-wrap gap-4">
+                <div className="mt-4 flex flex-wrap items-center gap-4">
                   <a href={`mailto:${c.email}`} className="font-semibold text-ruby hover:underline">
                     Reply by email →
                   </a>
                   {c.company && <span className="text-xs text-bordeaux/50">Company: {c.company}</span>}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete the message from “${c.name}”? This cannot be undone.`)) {
+                        remove.mutate(c._id, {
+                          onSuccess: () => toast.success('Message deleted.'),
+                          onError: (e) => toast.error(e.message || 'Delete failed.'),
+                        });
+                      }
+                    }}
+                    className="ml-auto text-xs font-semibold text-crimson hover:underline"
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             )}

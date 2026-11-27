@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PARTNERS } from './TrustedBy.jsx';
-import { useHeroSlides } from '../../lib/api.js';
+import { useHeroSlides, useSiteContent } from '../../lib/api.js';
+
+const PARTNERS = [
+  'Aurelia Intimatewear',
+  'Weber Outdoor GmbH',
+  'Pacific Activewear',
+  'Mumbai Bag Co.',
+  'Helsa Medical',
+  'TexStyle London',
+  'Nova Luggage',
+  'Kaya Babywear',
+];
 
 /**
  * Hero — Papermark-style: full-bleed image, left-aligned white text,
@@ -64,6 +74,9 @@ const AUTOPLAY_MS = 6000;
 
 export default function Hero() {
   const { data: slidesResp } = useHeroSlides();
+  const { data: trustedResp } = useSiteContent('trustedBy');
+  const trusted = trustedResp?.data;
+  const partners = (trusted?.partners?.length ? trusted.partners : PARTNERS).filter(Boolean);
   const apiSlides = Array.isArray(slidesResp?.data) ? slidesResp.data : [];
   const slides = apiSlides.length
     ? apiSlides.map((s) => ({
@@ -124,7 +137,7 @@ export default function Hero() {
           src={s.img}
           alt={i === index ? s.alt : ''}
           loading={i === 0 ? 'eager' : 'lazy'}
-          fetchPriority={i === 0 ? 'high' : undefined}
+          fetchpriority={i === 0 ? 'high' : undefined}
           aria-hidden={i !== index}
           className={`absolute inset-0 -z-10 h-full w-full object-cover transition-opacity duration-1000 ease-out ${
             i === index ? 'opacity-100' : 'opacity-0'
@@ -184,30 +197,32 @@ export default function Hero() {
         <div className="mt-16 border-t border-blush/15 py-6 lg:mt-20">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-10">
             <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.18em] text-blush/70">
-              Trusted by buyers across 18+ countries
+              {`${trusted?.eyebrow || 'Trusted by'} buyers across 18+ countries`}
             </p>
 
             {/* Automatic logo slider (seamless loop) */}
-            <div
-              className="relative min-w-0 flex-1 overflow-hidden"
-              style={{
-                maskImage: 'linear-gradient(90deg, transparent, black 8%, black 92%, transparent)',
-                WebkitMaskImage: 'linear-gradient(90deg, transparent, black 8%, black 92%, transparent)',
-              }}
-              aria-label="Our buyers"
-            >
-              <div className="logo-marquee flex w-max items-center gap-14 pr-14">
-                {[...PARTNERS, ...PARTNERS].map((name, i) => (
-                  <span
-                    key={`${name}-${i}`}
-                    aria-hidden={i >= PARTNERS.length}
-                    className="select-none whitespace-nowrap text-sm font-bold uppercase tracking-[0.16em] text-blush/60 transition-colors hover:text-white"
-                  >
-                    {name}
-                  </span>
-                ))}
+            {trusted?.active !== false && (
+              <div
+                className="relative min-w-0 flex-1 overflow-hidden"
+                style={{
+                  maskImage: 'linear-gradient(90deg, transparent, black 8%, black 92%, transparent)',
+                  WebkitMaskImage: 'linear-gradient(90deg, transparent, black 8%, black 92%, transparent)',
+                }}
+                aria-label={trusted?.title || 'Our buyers'}
+              >
+                <div className="logo-marquee flex w-max items-center gap-14 pr-14">
+                  {[...partners, ...partners].map((name, i) => (
+                    <span
+                      key={`${name}-${i}`}
+                      aria-hidden={i >= partners.length}
+                      className="select-none whitespace-nowrap text-sm font-bold uppercase tracking-[0.16em] text-blush/60 transition-colors hover:text-white"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* slide dots (compact, right) */}
             <div className="flex shrink-0 items-center gap-2" role="tablist" aria-label="Choose slide">

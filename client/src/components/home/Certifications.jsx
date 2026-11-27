@@ -1,6 +1,6 @@
 import SectionHeading from '../ui/SectionHeading.jsx';
 import { useCertificates } from '../../lib/api.js';
-import { useToast } from '../ui/Toast.jsx';
+import { useEnquiry } from '../../context/EnquiryContext.jsx';
 
 function CertIcon() {
   return (
@@ -13,11 +13,11 @@ function CertIcon() {
 
 export default function Certifications() {
   const { data, isLoading } = useCertificates();
-  const toast = useToast();
+  const { openEnquiry } = useEnquiry();
   const certificates = data?.data ?? [];
 
   return (
-    <section className="bg-blush py-16 sm:py-20">
+    <section id="compliance" className="scroll-mt-24 bg-blush py-16 sm:py-20">
       <div className="container-x">
         <SectionHeading
           eyebrow="Compliance"
@@ -47,11 +47,11 @@ export default function Certifications() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => toast.success('Certificate copy requested — our compliance desk will email it to you. Drop your email via the sample form.')}
+                  onClick={() => openEnquiry()}
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ruby hover:underline"
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 4v12m0 0l-5-5m5 5l5-5M5 20h14" /></svg>
-                  Download certificates
+                  Request certificate copy
                 </button>
               )}
             </div>

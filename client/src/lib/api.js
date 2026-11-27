@@ -83,6 +83,14 @@ export const useUpdateEnquiry = () => {
 
 export const useAdminContacts = () => useQuery({ queryKey: ['admin-contacts'], queryFn: () => request('/api/admin/contacts') });
 
+export const useDeleteContact = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => request(`/api/admin/contacts/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-contacts'] }),
+  });
+};
+
 export const useDeleteEnquiry = () => {
   const qc = useQueryClient();
   return useMutation({

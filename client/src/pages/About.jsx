@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
 import SectionHeading from '../components/ui/SectionHeading.jsx';
 import Founders from '../components/home/Founders.jsx';
 import StatStrip from '../components/home/StatStrip.jsx';
 import ClosingCta from '../components/home/ClosingCta.jsx';
-import { useSiteContent } from '../lib/api.js';
+import { TestimonialCard } from '../components/home/Testimonials.jsx';
+import { useSiteContent, useTestimonials } from '../lib/api.js';
 
 /* Fallback = current copy; admin can override via Admin → Content → About page. */
 const FALLBACK = {
@@ -12,14 +12,6 @@ const FALLBACK = {
   intro: 'At Shakti Global Tex, we bring craftsmanship, creativity, and comfort together to create high-quality home furnishing products. As a trusted manufacturer of rugs, carpets, cushions, throws, and bathmats, we combine traditional techniques with modern designs to enhance every living space.',
   craftedTitle: 'Crafted with care',
   craftedText: 'With a strong focus on quality, sustainability, and innovation, our collections are designed to meet the diverse needs of global markets. Every product is crafted with care, using premium materials and attention to detail to ensure lasting beauty and durability. Whether you are looking to elevate a cozy corner or transform an entire room, Shakti Global Tex is your reliable partner for stylish and functional home decor solutions.',
-  milestones: [
-    { year: '1994', text: 'Founded as a family weaving workshop serving local traders in Panipat.' },
-    { year: '2001', text: 'First export order — handloom dhurries to a UK home retailer.' },
-    { year: '2009', text: 'In-house dyeing and finishing; ISO 9001 certification.' },
-    { year: '2015', text: 'Hand-tufting and stitching units commissioned; OEKO-TEX Standard 100.' },
-    { year: '2020', text: 'GRS-certified recycled cotton and polyester programmes; solar 40% of load.' },
-    { year: '2024', text: '120+ artisan & loom stations, buyers in 18+ countries.' },
-  ],
   values: [
     { title: 'Unmatched Quality', text: 'Every product is crafted with premium materials and attention to detail, ensuring durability and a refined finish.' },
     { title: 'Diverse Product Range', text: 'From rugs and carpets to cushions, throws and bathmats — a complete range of textile solutions to elevate any space.' },
@@ -33,6 +25,8 @@ const FALLBACK = {
 export default function About() {
   const { data } = useSiteContent('about');
   const c = { ...FALLBACK, ...(data?.data || {}) };
+  const { data: testimonialData, isLoading: testimonialsLoading } = useTestimonials();
+  const quotes = testimonialData?.data ?? [];
 
   return (
     <div className="bg-blush">
@@ -43,32 +37,37 @@ export default function About() {
           description={c.intro}
         />
 
-        <div id="facility" className="card mt-10 p-8">
-          <h2 className="text-xl font-bold text-ruby">{c.craftedTitle}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-bordeaux/80">{c.craftedText}</p>
-        </div>
-
-        {(c.milestones ?? []).length > 0 && (
-          <div id="milestones" className="mt-16">
-            <h2 className="text-2xl font-bold text-ruby">Milestones</h2>
-            <ol className="mt-6 space-y-6 border-l-2 border-bordeaux/15 pl-6">
-              {(c.milestones ?? []).filter((m) => m.text).map((m, i) => (
-                <li key={`${m.year || 'y'}-${i}`} className="relative">
-                  <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-ruby ring-4 ring-blush" aria-hidden="true" />
-                  {m.year && <p className="tabular text-sm font-bold text-ruby">{m.year}</p>}
-                  <p className="mt-0.5 text-sm leading-relaxed text-bordeaux/80">{m.text}</p>
-                </li>
-              ))}
-            </ol>
+        <div id="facility" className="card mt-10 overflow-hidden">
+          {c.image && (
+            <img
+              src={c.image}
+              alt={c.craftedTitle || 'Our facility'}
+              loading="lazy"
+              className="h-64 w-full object-cover sm:h-80"
+            />
+          )}
+          <div className="p-8">
+            <h2 className="text-xl font-bold text-ruby">{c.craftedTitle}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-bordeaux/80">{c.craftedText}</p>
           </div>
-        )}
+        </div>
 
         <div id="clients" className="mt-16">
           <h2 className="text-2xl font-bold text-ruby">What buyers say</h2>
           <p className="mt-3 text-sm text-bordeaux/70">
-            Selected testimonials appear on the <Link to="/" className="font-semibold text-ruby underline decoration-crimson/50 decoration-2 underline-offset-4">homepage</Link>;
-            full references and contactable buyers are shared during RFQ stage.
+            Full references and contactable buyers are shared during RFQ stage.
           </p>
+          {testimonialsLoading ? (
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {[0, 1, 2].map((i) => <div key={i} className="h-64 animate-pulse rounded-xl bg-white/70" />)}
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {quotes.slice(0, 3).map((t) => (
+                <TestimonialCard key={t._id} t={t} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

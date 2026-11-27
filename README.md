@@ -36,7 +36,9 @@ npm run seed                # upserts admin + all site content into Mongo
 npm start
 ```
 
-Dev admin credentials (change in production): `admin@shaktitextiles.com` / `ChangeMe!2026`
+Admin login credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (in `server/.env`
+for local dev, in the host's env vars for production). The built-in fallback is a
+dev-only account — always set your own before going live.
 The admin UI lives at `/admin` and is intentionally **not linked** from public navigation.
 
 ---
@@ -91,6 +93,8 @@ closing banner.
 | GET | `/api/stats` | homepage stat strip |
 | GET | `/api/testimonials` | `?all=true` includes unfeatured |
 | GET | `/api/certificates` | includes PDF URLs when uploaded |
+| GET | `/api/hero-slides` | homepage hero slider |
+| GET | `/api/site-content/:key` | editable blocks: welcome, process, closingCta, trustedBy, about, contactPage, footer |
 | POST | `/api/enquiry` | rate-limited, validated, emails via Nodemailer |
 | POST | `/api/contact` | rate-limited, validated |
 
@@ -99,14 +103,21 @@ closing banner.
 ```
 POST   /api/auth/login            POST /api/auth/logout     GET /api/auth/me
 GET    /api/admin/enquiries       PATCH  /api/admin/enquiries/:id   (status pipeline)
-GET    /api/admin/contacts        (Contact-page messages)
+GET    /api/admin/contacts        DELETE /api/admin/contacts/:id   (Contact-page messages)
 GET    /api/admin/products        POST /api/admin/products   (multipart image)
 PATCH  /api/admin/products/:id    DELETE /api/admin/products/:id
 GET    /api/admin/testimonials    POST /api/admin/testimonials
 DELETE /api/admin/testimonials/:id
 GET    /api/admin/stats           PATCH /api/admin/stats/:key
 GET    /api/admin/certificates    PUT /api/admin/certificates/:key
+GET    /api/admin/hero-slides     POST/PATCH/DELETE /api/admin/hero-slides[/:id]
+GET    /api/admin/industries      POST/PATCH/DELETE /api/admin/industries[/:id]
+GET    /api/admin/site-content    PUT /api/admin/site-content/:key
+GET    /api/admin/accounts        POST /api/admin/accounts
+PATCH  /api/admin/accounts/:id/password    PATCH /api/admin/accounts/me/password
+DELETE /api/admin/accounts/:id
 POST   /api/admin/uploads/certificate   (PDF upload → returns URL)
+POST   /api/admin/uploads/media         (image upload for content blocks)
 ```
 
 All POST submissions return human-readable success/error messages; validation
@@ -119,12 +130,58 @@ success toast + reset on 200 → friendly retry state on failure. No silent fail
 
 ## Deployment
 
-- **Frontend** → Vercel/Netlify (`VITE_API_URL=https://api.example.com`,
-  `VITE_WHATSAPP_NUMBER=91XXXXXXXXXX`)
-- **Backend** → Render/Railway (`PORT` auto-detected; set all vars from `.env.example`)
-- **DB** → MongoDB Atlas (free tier suffices); run `npm run seed` once
-- CORS is locked to `CLIENT_ORIGIN`; JWTs are httpOnly cookies (`sameSite=strict`,
-  `secure` in production)
+### Recommended: one Render service (API + built client)
+
+The Express app serves `client/dist` itself, so there is no separate frontend
+to configure and no CORS to get wrong.
+
+| Render setting | Value |
+|---|---|
+| Build command | `npm run build` |
+| Start command | `npm run start` (or the `Procfile`) |
+| Health check path | `/api/health` |
+
+Env vars to set (Dashboard → Environment):
+
+```
+NODE_ENV=production
+JWT_SECRET=<long random string>        # mandatory — the server refuses to boot without it
+ADMIN_EMAIL=you@yourdomain.com
+ADMIN_PASSWORD=<strong password>       # used only when the admin list is empty
+CLIENT_ORIGIN=https://your-app.onrender.com   # optional: same-origin is always allowed
+MONGODB_URI=mongodb+srv://…            # strongly recommended, see below
+```
+
+### Data persistence (read this before going live)
+
+Without `MONGODB_URI` the API uses the file store (`server/data/store.json`).
+It seeds itself with the full catalogue on first boot, so the site **works** on a
+fresh deploy — but most hosts wipe the disk on redeploy/restart, which discards
+enquiries, uploaded images and admin edits.
+
+- Set `MONGODB_URI` (free Atlas M0 tier) for real data, then run
+  `npm run seed` once against that database.
+- Uploaded images live in `server/uploads/` (gitignored). On ephemeral disks they
+  vanish with the disk — use S3/R2/Cloudinary if you upload product photos in
+  production.
+- Add `MONGO_IP_ALLOWLIST=0.0.0.0/0` in Atlas (Render's outbound IPs are dynamic).
+
+### Split deploy (client on Vercel/Netlify, API elsewhere)
+
+Only if you really want two hosts: build the client with
+`VITE_API_URL=https://api.example.com` (+ `VITE_WHATSAPP_NUMBER`), and add that
+origin to the API's `CLIENT_ORIGIN`. Admin cookies are `sameSite=strict`, so the
+admin console must be served from the **same site** as the API — keep `/admin`
+on the API host.
+
+### Security defaults
+
+- CORS: allow-list (`CLIENT_ORIGIN`) **plus** the app's own origin, so same-origin
+deploys work without extra config; foreign origins get 403.
+- JWTs are httpOnly, `secure`, `sameSite=strict` cookies in production.
+- Login/enquiry endpoints are rate-limited per IP (20 requests / 15 min) and
+`trust proxy` is enabled in production so Render's `X-Forwarded-For` is used.
+- Change the default admin password and remove it from this README before go-live.
 
 ## Verified end-to-end
 

@@ -13,6 +13,7 @@ const FALLBACK = {
   ],
   ctaLabel: 'More About Us',
   ctaTo: '/about',
+  image: '',
   active: true,
 };
 
@@ -21,18 +22,35 @@ export default function Welcome() {
   const c = { ...FALLBACK, ...(data?.data || {}) };
   if (c.active === false) return null;
 
+  const hasImage = Boolean(c.image);
+
   return (
     <section className="bg-blush py-16 sm:py-20">
-      <div className="container-x max-w-3xl">
-        <SectionHeading center eyebrow={c.eyebrow} title={c.title} />
-        <div className="mt-8 space-y-4 text-center text-base leading-relaxed text-bordeaux/85">
-          {(c.paragraphs ?? []).filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}
+      <div className={`container-x ${hasImage ? 'max-w-6xl' : 'max-w-3xl'}`}>
+        <div className={hasImage ? 'grid items-center gap-10 lg:grid-cols-2' : ''}>
+          <div>
+            <SectionHeading center={!hasImage} eyebrow={c.eyebrow} title={c.title} />
+            <div className={`mt-8 space-y-4 text-base leading-relaxed text-bordeaux/85 ${hasImage ? '' : 'text-center'}`}>
+              {(c.paragraphs ?? []).filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+            {c.ctaLabel && (
+              <p className={`mt-9 ${hasImage ? '' : 'text-center'}`}>
+                <Link to={c.ctaTo || '/about'} className="btn-primary">{c.ctaLabel}</Link>
+              </p>
+            )}
+          </div>
+
+          {hasImage && (
+            <div className="overflow-hidden rounded-2xl border border-bordeaux/10 bg-white">
+              <img
+                src={c.image}
+                alt={c.imageAlt || c.title || 'Shakti Global Tex'}
+                loading="lazy"
+                className="h-72 w-full object-cover sm:h-96"
+              />
+            </div>
+          )}
         </div>
-        {c.ctaLabel && (
-          <p className="mt-9 text-center">
-            <Link to={c.ctaTo || '/about'} className="btn-primary">{c.ctaLabel}</Link>
-          </p>
-        )}
       </div>
     </section>
   );

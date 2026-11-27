@@ -172,7 +172,9 @@ async function adminCreateAccount({ name, email, password } = {}) {
   const created = useMongo()
     ? await models.Admin.create({ name: n, email: e, passwordHash })
     : await memory.insert('admins', { name: n, email: e, passwordHash });
-  return stripHash({ ...created });
+  // Mongoose docs keep fields inside _doc — spreading one would leak the
+  // hash nested in internals and drop name/email from the response.
+  return stripHash(created.toObject ? created.toObject() : created);
 }
 
 async function adminSetPassword(id, newPassword) {
@@ -468,10 +470,15 @@ async function adminListContacts() {
   return memory.find('contacts', null, { sort: byCreatedDesc, limit: 500 });
 }
 
+async function adminDeleteContact(id) {
+  if (useMongo()) return models.Contact.findByIdAndDelete(id).lean();
+  return memory.deleteById('contacts', id);
+}
+
 module.exports = {
   setDriver, getDriver,
   getStats, listProducts, getProductBySlug, listIndustries, listTestimonials, listCertificates, listHeroSlides, getSiteContent, listSiteContent, adminUpdateSiteContent,
-  createEnquiry, createContact, findAdminByEmail, findAdminById, adminListContacts,
+  createEnquiry, createContact, findAdminByEmail, findAdminById, adminListContacts, adminDeleteContact,
   adminListAccounts, adminCreateAccount, adminChangeOwnPassword, adminResetPassword, adminDeleteAccount,
   adminListEnquiries, adminUpdateEnquiry, adminDeleteEnquiry,
   adminListProducts, adminCreateProduct, adminUpdateProduct, adminDeleteProduct,

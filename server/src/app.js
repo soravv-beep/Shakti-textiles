@@ -14,6 +14,12 @@ function createApp({ store = null } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  /* Render/Railway/nginx terminate TLS in front of us. Without this, req.ip
+     is the proxy's IP (every visitor shares one rate-limit bucket) and
+     req.protocol stays http. */
+  if (process.env.NODE_ENV === 'production' || process.env.TRUST_PROXY === '1') {
+    app.set('trust proxy', 1);
+  }
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true }));
@@ -23,15 +29,24 @@ function createApp({ store = null } = {}) {
   // people often type capitals in CLIENT_ORIGIN (e.g. Shakti-textiles-4).
   const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  app.use('/api', cors({
-    origin: (origin, cb) => {
-      if (!origin || origins.includes(String(origin).toLowerCase())) return cb(null, true);
-      const err = new Error('Not allowed by CORS');
-      err.status = 403; // report a blocked origin as 403, not a 500
-      return cb(err);
-    },
-    credentials: true,
-  }));
+
+  /* Single-service deploy (Render/Railway/custom domain): the built client is
+     served by this same app, so the browser's Origin equals our own host.
+     That origin is allowed without listing it in CLIENT_ORIGIN — otherwise a
+     forgot env var turns every admin save and form POST into a 403. */
+  const corsOptions = (req, cb) => {
+    const origin = req.headers.origin;
+    if (!origin) return cb(null, { origin: true, credentials: true });
+    const lower = String(origin).toLowerCase();
+    const selfOrigin = `${req.protocol}://${req.get('host')}`.toLowerCase();
+    if (lower === selfOrigin || origins.includes(lower)) {
+      return cb(null, { origin: true, credentials: true });
+    }
+    const err = new Error('Not allowed by CORS');
+    err.status = 403; // report a blocked origin as 403, not a 500
+    return cb(err);
+  };
+  app.use('/api', cors(corsOptions));
 
   // Uploaded images / certificate PDFs
   uploadsStatic(app);
@@ -44,7 +59,10 @@ function createApp({ store = null } = {}) {
   const clientDist = path.join(__dirname, '..', '..', 'client', 'dist');
   const clientIndex = path.join(clientDist, 'index.html');
   if (fs.existsSync(clientIndex)) {
-    app.use(express.static(clientDist));
+    /* redirect:false — Vite copies client/public/products/ into dist, and the
+       default directory redirect would turn the /products page into a 301 to
+       /products/ before React Router ever sees it. */
+    app.use(express.static(clientDist, { redirect: false }));
     // SPA fallback — deep links like /admin or /products/:slug load the app.
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();

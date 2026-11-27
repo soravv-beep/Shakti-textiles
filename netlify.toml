@@ -1,3 +1,8 @@
+# NOTE: ye sirf CLIENT deploy karta hai — koi API nahi. Netlify pe host karne
+# se pehle API alag jagah (Render/Railway) deploy karo aur build env me
+# VITE_API_URL=https://api.example.com set karo, warna site khali dikhegi.
+# Bina uske single-service Render deploy use karo (README → Deployment).
+#
 # Netlify pe client ek Vite app hai jo client/ me rahti hai.
 # - command: pehle client ki dependencies install (warna "vite: not found"),
 #   phir build. Root package.json ka build script dono karta hai.

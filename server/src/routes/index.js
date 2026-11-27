@@ -61,6 +61,7 @@ router.get('/auth/me', requireAdmin, authController.me);
 /* ── Admin (JWT protected) ─────────────────────────────── */
 router.get('/admin/enquiries', requireAdmin, adminController.listEnquiries);
 router.get('/admin/contacts', requireAdmin, adminController.listContacts);
+router.delete('/admin/contacts/:id', requireAdmin, adminController.deleteContact);
 router.patch('/admin/enquiries/:id', requireAdmin, adminController.updateEnquiryStatus);
 router.delete('/admin/enquiries/:id', requireAdmin, adminController.deleteEnquiry);
 
@@ -110,13 +111,17 @@ router.patch('/admin/accounts/me/password', requireAdmin, validate([
 router.patch('/admin/accounts/:id/password', requireAdmin, validate(passwordRules), adminController.resetAccountPassword);
 router.delete('/admin/accounts/:id', requireAdmin, adminController.deleteAccount);
 
-/* Certificate PDF upload → returns { data: { url } } for linking to a cert record */
-router.post('/admin/uploads/certificate', requireAdmin, makeUploader().single('file'), (req, res, next) => {
+/* Uploads → return { data: { url, name } } for linking to a record/content block.
+   Same handler backs certificates (PDF) and website-content media (images). */
+const handleUpload = (req, res, next) => {
   try {
     if (!req.file) return res.status(422).json({ success: false, message: 'No file received.' });
     res.status(201).json({ success: true, data: { url: `/uploads/${req.file.filename}`, name: req.file.originalname } });
   } catch (err) { next(err); }
-});
+};
+
+router.post('/admin/uploads/certificate', requireAdmin, makeUploader().single('file'), handleUpload);
+router.post('/admin/uploads/media', requireAdmin, makeUploader().single('file'), handleUpload);
 
 /* 404 for unknown /api/* paths */
 router.use(require('../middleware/errorHandler').notFound);
