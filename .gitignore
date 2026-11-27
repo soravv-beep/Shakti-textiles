@@ -12,5 +12,6 @@ uploads/
 server/data/
 .freebuff/
 
-# Local UI review captures
+# Local UI review captures and deploy staging bundles
+deploy/
 screenshots/
