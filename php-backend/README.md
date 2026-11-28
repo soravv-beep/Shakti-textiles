@@ -184,6 +184,17 @@ Design choices:
 * `tools/smoke.sh` leaves no rows behind: the content test edits the existing
   `welcome` block, restores it (with an exit-trap safety net), and deletes
 every record it creates.
+* Uploaded SVGs are scanned and **rejected** when they contain `<script>`,
+  event handlers (`onload=…`) or other script vectors — an SVG served from our
+  own origin would otherwise be stored XSS against the admin session.
+* Upload limits follow the host: the advertised maximum is
+  `min(config max_upload_bytes, php.ini upload_max_filesize)`, and a body larger
+  than `post_max_size` answers **413** with the real limit instead of a
+  misleading "field is required" 422.
+* `api/.htaccess` answers **403** for `/api/lib/…`, `/api/seed/…`, `/api/tools/…`,
+  `/api/data/…` and every dotfile: they are real files, but they are not URLs.
+* `/admin` is kept out of search results by `robots.txt` (shipped in the client)
+  plus a `noindex` meta tag the SPA sets on those routes.
 
 ## 8. Legacy: the Node backend in `server/`
 

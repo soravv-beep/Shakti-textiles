@@ -24,13 +24,13 @@ export default function EnquiryModal() {
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [blurred, setBlurred] = useState({});
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
 
   const products = productsResp?.data ?? [];
 
   // Reset the form whenever the modal closes.
   useEffect(() => {
-    if (!isOpen) { setValues(EMPTY); setErrors({}); setBlurred({}); setFailed(false); }
+    if (!isOpen) { setValues(EMPTY); setErrors({}); setBlurred({}); setFailed(''); }
   }, [isOpen]);
 
   // Pre-fill the product field when opened from a product card.
@@ -75,13 +75,26 @@ export default function EnquiryModal() {
     setErrors(errs);
     setBlurred(Object.keys(SCHEMA).reduce((a, k) => ({ ...a, [k]: true }), {}));
     if (Object.keys(errs).length) return;
-    setFailed(false);
+    setFailed('');
     submit.mutate(values, {
       onSuccess: (resp) => {
         toast.success(resp?.message || 'Sample request submitted successfully. Our team will contact you within 24 hours.');
         closeEnquiry();
       },
-      onError: () => setFailed(true),
+      onError: (err) => {
+        /* 422 → show the server's message on the field it belongs to. */
+        if (Array.isArray(err?.fields) && err.fields.length) {
+          setErrors(err.fields.reduce((acc, f) => ({ ...acc, [f.field]: f.message }), {}));
+          setBlurred(Object.keys(SCHEMA).reduce((a, k) => ({ ...a, [k]: true }), {}));
+          setFailed('');
+          return;
+        }
+        setFailed(
+          err?.status === 429
+            ? 'Too many requests from this connection — please wait a few minutes and try again.'
+            : 'Submission failed — please check your connection and try again.',
+        );
+      },
     });
   }
 
@@ -144,7 +157,7 @@ export default function EnquiryModal() {
 
           {failed && (
             <div className="rounded-lg border border-crimson/30 bg-crimson/5 px-4 py-3 text-sm text-bordeaux sm:col-span-2">
-              Submission failed — please check your connection and try again.
+              {failed}
               <button type="button" onClick={onSubmit} className="ml-2 font-semibold text-crimson underline underline-offset-2">
                 Retry
               </button>

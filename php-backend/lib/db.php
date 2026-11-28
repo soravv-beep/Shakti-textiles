@@ -46,6 +46,12 @@ final class DB
 
     private static function connectMysql(): PDO
     {
+        /* Without this check, a host with pdo_mysql disabled fails later on an
+           undefined PDO::MYSQL_ATTR_INIT_COMMAND constant and the log is
+           useless. Say what is actually wrong. */
+        if (!extension_loaded('pdo_mysql')) {
+            throw new RuntimeException('The pdo_mysql PHP extension is not enabled on this host (hPanel → Advanced → PHP Configuration → PHP extensions).');
+        }
         $name = (string) cfg('db.name', '');
         if ($name === '') {
             throw new RuntimeException('DB_NAME is not configured.');
@@ -67,6 +73,9 @@ final class DB
 
     private static function connectSqlite(): PDO
     {
+        if (!extension_loaded('pdo_sqlite')) {
+            throw new RuntimeException('The pdo_sqlite PHP extension is not enabled and MySQL is unavailable.');
+        }
         $path = (string) cfg('db.sqlite_path', PHPB_ROOT . '/data/shakti.sqlite');
         $dir = dirname($path);
         if (!is_dir($dir)) {

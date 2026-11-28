@@ -215,7 +215,17 @@ For SMTP instead (recommended once you have a mailbox):
 ```
 
 Mail failure never fails the request: the enquiry is stored first, so nothing is
-lost if the mail server is down (the error goes to the PHP error log).
+lost if the mail server is down (the error goes to the PHP error log). SMTP
+connect/read timeouts are 8 seconds so a slow mail server cannot leave the form
+hanging. Alerts use the enquirer's address as `Reply-To`, so hitting reply in
+the inbox answers the buyer (the confirmation mail uses `notify_email`).
+
+**Deliverability (do this once):** the `From:` address must belong to the
+domain. In hPanel → **Emails**, create the mailbox you send from, then publish
+the SPF record hPanel shows for the domain (Hostinger's own is
+`v=spf1 include:_spf.mail.hostinger.com ~all`) and enable **DKIM** for that
+domain in the same screen. Without SPF/DKIM, Gmail/Outlook will junk the
+alerts even though `mail()` succeeds.
 
 ## 9. Backups
 
@@ -239,4 +249,8 @@ The database is the site now:
 | Images 404 but DB has paths | `uploads/` was not uploaded next to `api/`, or `.htaccess` blocks the extension |
 | `/products` redirects to `/products/` | the root `.htaccess` has a directory (`-d`) condition — remove it |
 | Migration says "already completed" | `api/data/migrate.lock` exists; delete it deliberately |
+| An image upload fails with "larger than the server accepts" | the host's `post_max_size` / `upload_max_filesize` is below the file. hPanel → **Advanced → PHP Configuration** raises both to 8M/8M+ |
+| `/products` answers 301 then 200 | expected: `client/dist/products/` is a real folder, so Apache's `DirectorySlash` adds the trailing slash. React Router renders `/products/` normally |
+| `/api/lib/repo.php` or `/api/seed/store.json` is reachable | `api/.htaccess` is missing or mod_rewrite is off. Those folders must answer **403** |
+| Admin pages appear in Google | keep `robots.txt` (blocks `/admin`) and the SPA's `noindex` meta. Optionally add `X-Robots-Tag: noindex` for `/admin*` at server level if the panel allows custom headers |
 | Any 500 | hPanel → **Advanced → Error Log**, or `api/data/` — the API logs with `error_log()` |

@@ -24,6 +24,66 @@ import AdminIndustries from './pages/admin/AdminIndustries.jsx';
 import AdminContent from './pages/admin/AdminContent.jsx';
 import AdminAccounts from './pages/admin/AdminAccounts.jsx';
 
+/* One index.html serves every route, so the browser tab, the search snippet
+   and the canonical URL are set here instead of in the HTML file. */
+const META = {
+  '/': {
+    title: 'Shakti Global Tex — Handcrafted Home Textiles | Rugs, Cushions, Throws & Bathmats',
+    description:
+      'Manufacturer and exporter of handcrafted home textiles — rugs and carpets, cushions, poufs, bathmats and throws. Buyers in 18+ countries, OEKO-TEX, GOTS & GRS certified.',
+  },
+  '/products': {
+    title: 'Product catalogue — rugs, cushions, bathmats & throws | Shakti Global Tex',
+    description:
+      'Browse the Shakti Global Tex catalogue: hand-tufted and flatweave rugs, cushions, poufs, bathmats and throws with technical specifications and MOQs.',
+  },
+  '/about': {
+    title: 'About Shakti Global Tex — home textile manufacturer in Panipat',
+    description:
+      'Panipat-based manufacturer and exporter of handcrafted home textiles, serving importers and retail brands in 18+ countries with certified production.',
+  },
+  '/contact': {
+    title: 'Contact the export desk | Shakti Global Tex',
+    description:
+      'Talk to the Shakti Global Tex export desk about specifications, samples, certifications or a factory visit. Replies within 24 hours, Mon–Sat.',
+  },
+};
+
+function setMeta(name, content) {
+  let tag = document.head.querySelector(`meta[name="${name}"]`);
+  if (!content) {
+    if (tag) tag.remove();
+    return;
+  }
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute('name', name);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+}
+
+function RouteMeta() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const isAdmin = pathname.startsWith('/admin');
+    const meta = META[pathname] || (pathname.startsWith('/products/') ? META['/products'] : null);
+    document.title = isAdmin
+      ? 'Admin console | Shakti Global Tex'
+      : (meta?.title || 'Page not found | Shakti Global Tex');
+    setMeta('description', isAdmin ? '' : (meta?.description || ''));
+    setMeta('robots', meta && !isAdmin ? 'index, follow' : 'noindex, follow');
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', `https://shaktiglobaltex.com${isAdmin ? '/admin' : pathname}`);
+  }, [pathname]);
+  return null;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -43,6 +103,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-blush">
         <ScrollToTop />
+        <RouteMeta />
         <Routes>
           {/* One /admin branch: index = login, everything else sits behind
               AdminLayout's session guard. */}
@@ -71,6 +132,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-blush">
       <ScrollToTop />
+      <RouteMeta />
       <Navbar />
       <main className="flex-1">
         <Routes>

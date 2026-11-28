@@ -24,7 +24,12 @@ function mail_split_from(string $from): array
     return [$email, $email];
 }
 
-function send_mail(string $to, string $subject, string $text): bool
+/**
+ * Sends one plain-text mail. `$replyTo` keeps replies going to the right
+ * place: the enquirer for alerts, the export desk for confirmations.
+ * Mail failure is logged, never surfaced — the record is already stored.
+ */
+function send_mail(string $to, string $subject, string $text, string $replyTo = ''): bool
 {
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
         return false;
@@ -34,16 +39,16 @@ function send_mail(string $to, string $subject, string $text): bool
 
     try {
         if ($transport === 'smtp' && (string) cfg('mail.host', '') !== '') {
-            return smtp_send($to, $subject, $text, $fromEmail, $fromName);
+            return smtp_send($to, $subject, $text, $fromEmail, $fromName, $replyTo);
         }
-        return php_mail_send($to, $subject, $text, $fromEmail, $fromName);
+        return php_mail_send($to, $subject, $text, $fromEmail, $fromName, $replyTo);
     } catch (Throwable $e) {
         error_log('[mail] send failed: ' . $e->getMessage());
         return false;
     }
 }
 
-function php_mail_send(string $to, string $subject, string $text, string $fromEmail, string $fromName): bool
+function php_mail_send(string $to, string $subject, string $text, string $fromEmail, string $fromName, string $replyTo = ''): bool
 {
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
     $headers = [
@@ -51,7 +56,7 @@ function php_mail_send(string $to, string $subject, string $text, string $fromEm
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: 8bit',
         'From: ' . ($fromName !== $fromEmail ? '=?UTF-8?B?' . base64_encode($fromName) . '?= <' . $fromEmail . '>' : $fromEmail),
-        'Reply-To: ' . $fromEmail,
+        'Reply-To: ' . (filter_var($replyTo, FILTER_VALIDATE_EMAIL) !== false ? $replyTo : $fromEmail),
         'X-Mailer: Shakti-Global-Tex-PHP',
     ];
     if (!function_exists('mail')) {
@@ -62,7 +67,7 @@ function php_mail_send(string $to, string $subject, string $text, string $fromEm
 }
 
 /** Minimal SMTP client: EHLO → STARTTLS (optional) → AUTH LOGIN → DATA. */
-function smtp_send(string $to, string $subject, string $text, string $fromEmail, string $fromName): bool
+function smtp_send(string $to, string $subject, string $text, string $fromEmail, string $fromName, string $replyTo = ''): bool
 {
     $host = (string) cfg('mail.host', '');
     $port = (int) cfg('mail.port', 587);
@@ -70,14 +75,17 @@ function smtp_send(string $to, string $subject, string $text, string $fromEmail,
     $user = (string) cfg('mail.user', '');
     $pass = (string) cfg('mail.pass', '');
 
+    /* Short timeouts: a slow SMTP server must never leave the enquiry form
+       spinning (the enquiry is already stored by then). */
+    $timeout = 8;
     $useSsl = $secure === 'ssl' || $secure === 'smtps' || $port === 465;
     $target = ($useSsl ? 'ssl://' : '') . $host . ':' . $port;
     $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-    $socket = @stream_socket_client($target, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $context);
+    $socket = @stream_socket_client($target, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
     if (!$socket) {
         throw new RuntimeException("SMTP connect failed: $errstr ($errno)");
     }
-    stream_set_timeout($socket, 20);
+    stream_set_timeout($socket, $timeout);
 
     $read = static function ($socket): string {
         $data = '';
@@ -135,6 +143,7 @@ function smtp_send(string $to, string $subject, string $text, string $fromEmail,
         : $fromEmail;
     $body = "From: $fromHeader\r\n"
         . "To: $to\r\n"
+        . 'Reply-To: ' . (filter_var($replyTo, FILTER_VALIDATE_EMAIL) !== false ? $replyTo : $fromEmail) . "\r\n"
         . "Subject: $encodedSubject\r\n"
         . "MIME-Version: 1.0\r\n"
         . "Content-Type: text/plain; charset=UTF-8\r\n"
@@ -163,7 +172,7 @@ function mail_enquiry_alert(array $enquiry): bool
         'Message: ' . ($enquiry['message'] ?? '—'),
         'Manage: ' . rtrim((string) cfg('client_origin', ''), '/') . '/admin',
     ];
-    return send_mail((string) cfg('notify_email', 'info@shaktiglobaltex.com'), $subject, implode("\n", $lines));
+    return send_mail((string) cfg('notify_email', 'info@shaktiglobaltex.com'), $subject, implode("\n", $lines), (string) ($enquiry['email'] ?? ''));
 }
 
 function mail_enquiry_confirmation(array $enquiry): bool
@@ -180,7 +189,8 @@ function mail_enquiry_confirmation(array $enquiry): bool
     return send_mail(
         (string) ($enquiry['email'] ?? ''),
         'We received your sample request — Shakti Global Tex',
-        implode("\n", $lines)
+        implode("\n", $lines),
+        (string) cfg('notify_email', 'info@shaktiglobaltex.com')
     );
 }
 
@@ -192,6 +202,7 @@ function mail_contact_alert(array $contact): bool
     return send_mail(
         (string) cfg('notify_email', 'info@shaktiglobaltex.com'),
         'Website contact — ' . ($contact['name'] ?? ''),
-        $body
+        $body,
+        (string) ($contact['email'] ?? '')
     );
 }

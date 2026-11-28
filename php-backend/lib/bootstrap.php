@@ -111,6 +111,8 @@ function json_out(int $status, array $payload): void
         header('Content-Type: application/json; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: no-store');
+        /* The API answers JSON, not pages — never let it into the index. */
+        header('X-Robots-Tag: noindex');
     }
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -164,8 +166,9 @@ function parse_multipart_to_globals(string $contentType): void
         return;
     }
     $maxUpload = (int) cfg('max_upload_bytes', 5 * 1024 * 1024);
-    if (strlen($raw) > $maxUpload * 4) {
-        json_out(413, ['success' => false, 'message' => 'File too large — the maximum size is 5 MB.']);
+    if ($maxUpload > 0 && strlen($raw) > $maxUpload * 4) {
+        $label = function_exists('upload_limit_mb') ? upload_limit_mb() : '5';
+        json_out(413, ['success' => false, 'message' => 'File too large — the maximum size is ' . $label . ' MB.']);
     }
 
     $fields = [];
@@ -215,6 +218,47 @@ function parse_multipart_to_globals(string $contentType): void
     $_POST = $fields;
 }
 
+/** Bytes for a php.ini shorthand value (8M, 512K, 1G); 0 = unlimited. */
+function ini_bytes(string $value): int
+{
+    $value = trim($value);
+    if ($value === '' || $value === '-1') {
+        return 0;
+    }
+    $number = (float) $value;
+    switch (strtolower(substr($value, -1))) {
+        case 'g':
+            $number *= 1024;
+            // no break
+        case 'm':
+            $number *= 1024;
+            // no break
+        case 'k':
+            $number *= 1024;
+    }
+    return (int) $number;
+}
+
+/**
+ * Shared hosts usually cap post_max_size below our own limit. When PHP drops
+ * an oversized body the request arrives empty, so every field looks "missing"
+ * and the visitor sees a validation error. Report the real cause instead.
+ */
+function guard_oversized_body(): void
+{
+    $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+    if ($length <= 0) {
+        return;
+    }
+    $limit = ini_bytes((string) ini_get('post_max_size'));
+    if ($limit > 0 && $length > $limit) {
+        json_out(413, [
+            'success' => false,
+            'message' => 'This upload is larger than the server accepts (' . rtrim(rtrim(number_format($limit / 1048576, 1, '.', ''), '0'), '.') . ' MB). Please reduce the file size and try again.',
+        ]);
+    }
+}
+
 /** Parsed JSON body (400 on malformed, 413 when too large) or the form fields. */
 function request_body(): array
 {
@@ -222,6 +266,7 @@ function request_body(): array
     if ($body !== null) {
         return $body;
     }
+    guard_oversized_body();
     maybe_parse_multipart();
     $raw = file_get_contents('php://input');
     $contentType = strtolower($_SERVER['CONTENT_TYPE'] ?? '');
@@ -259,18 +304,27 @@ function query(string $key, $default = null)
     return array_key_exists($key, $_GET) ? $_GET[$key] : $default;
 }
 
-/** Real client IP — behind Hostinger's proxy X-Forwarded-For wins. */
+/**
+ * Real client IP. Cloudflare/CDN headers are trusted verbatim; a plain
+ * X-Forwarded-For list is NOT, because a client can prepend its own value and
+ * then dodge the rate limiter (login brute force). Only the last hop, which the
+ * proxy in front of us appended, is used.
+ */
 function client_ip(): string
 {
-    if (cfg('trust_proxy')) {
-        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR'] as $header) {
-            $value = $_SERVER[$header] ?? '';
-            if ($value !== '') {
-                $first = explode(',', (string) $value)[0];
-                $first = trim($first);
-                if ($first !== '') {
-                    return $first;
-                }
+    if (boolish(cfg('trust_proxy', true))) {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP'] as $header) {
+            $value = trim((string) ($_SERVER[$header] ?? ''));
+            if (filter_var($value, FILTER_VALIDATE_IP) !== false) {
+                return $value;
+            }
+        }
+        $forwarded = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
+        if ($forwarded !== '') {
+            $hops = array_values(array_filter(array_map('trim', explode(',', $forwarded)), 'strlen'));
+            $last = $hops === [] ? '' : (string) end($hops);
+            if (filter_var($last, FILTER_VALIDATE_IP) !== false) {
+                return $last;
             }
         }
     }
@@ -380,6 +434,10 @@ function php_bootstrap(): void
     }
     load_config();
     error_reporting(E_ALL & ~E_DEPRECATED);
-    ini_set('display_errors', '0');
-    ini_set('log_errors', '1');
+    /* Some shared hosts put ini_set() in disable_functions; calling it then
+       raises a warning on every request. Never assume it exists. */
+    if (function_exists('ini_set')) {
+        @ini_set('display_errors', '0');
+        @ini_set('log_errors', '1');
+    }
 }

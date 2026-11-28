@@ -36,7 +36,7 @@
 </IfModule>
 
 # ── 3. Block anything that should never be served ────────────────────────
-<FilesMatch "\.(sql|sqlite|sqlite3|db|md|log|lock|ini|bak|sh|env|example\.php)$">
+<FilesMatch "\.(sql|sqlite|sqlite3|db|json|md|log|lock|ini|bak|sh|env|example\.php|dist)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^(config\.php|shakti-config\.php)$">
@@ -67,7 +67,7 @@
 
 <IfModule mod_headers.c>
   <FilesMatch "\.(js|css|woff2|woff|ttf|svg|png|jpg|jpeg|webp|avif|ico)$">
-    Header set Cache-Control "public, immutable"
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "index\.html$">
     Header set Cache-Control "no-cache"
@@ -80,3 +80,10 @@
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
 </IfModule>
+
+# ── 6. Admin console: out of the index ───────────────────────────────────
+# robots.txt (client/public/robots.txt) disallows /admin, and the SPA sets
+# <meta name="robots" content="noindex"> on those routes. A per-URI
+# X-Robots-Tag would be nicer, but SetEnvIf/[E=…] in .htaccess is not
+# reliable across Apache/LiteSpeed builds, so it is documented in
+# DEPLOY-HOSTINGER.md instead of shipped half-working.

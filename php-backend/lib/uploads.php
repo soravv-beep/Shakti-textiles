@@ -22,6 +22,40 @@ function uploads_url(string $filename): string
     return rtrim((string) cfg('uploads_url', '/uploads'), '/') . '/' . $filename;
 }
 
+/**
+ * Effective upload cap: our configured limit, lowered to whatever php.ini
+ * allows (shared hosts often set upload_max_filesize below 5 MB). Telling the
+ * admin "5 MB" when the host only takes 2 MB sends them chasing ghosts.
+ */
+function upload_limit_bytes(): int
+{
+    $limit = (int) cfg('max_upload_bytes', 5 * 1024 * 1024);
+    $ini = function_exists('ini_get') ? ini_bytes((string) ini_get('upload_max_filesize')) : 0;
+    if ($ini > 0 && ($limit <= 0 || $ini < $limit)) {
+        $limit = $ini;
+    }
+    return $limit > 0 ? $limit : 5 * 1024 * 1024;
+}
+
+function upload_limit_mb(): string
+{
+    return rtrim(rtrim(number_format(upload_limit_bytes() / 1048576, 1, '.', ''), '0'), '.');
+}
+
+/**
+ * SVG can carry script. An uploaded SVG is served from our own origin, so
+ * <script>/onload= inside it is stored XSS against the admin session. There is
+ * no sanitiser here on purpose: reject the file instead.
+ */
+function assert_safe_svg(string $markup): void
+{
+    $dangerous = preg_match('/<script|<foreignobject|<iframe|<embed|<object|javascript:|data:text\/html/i', $markup)
+        || preg_match('/[\s"\'\/]on[a-z]+\s*=/i', $markup);
+    if ($dangerous) {
+        fail(415, 'This SVG contains script or event handlers. Please upload a plain SVG, PNG, JPG, WebP or PDF file.');
+    }
+}
+
 /** Mime => canonical extension (SVG needs an explicit entry, finfo says image/svg+xml). */
 function upload_mime_map(): array
 {
@@ -50,7 +84,9 @@ function uploads_guard(): void
     $needsWrite = !is_file($htaccess);
     if (!$needsWrite) {
         $current = (string) @file_get_contents($htaccess);
-        $needsWrite = $current === '' || strpos($current, 'RemoveHandler') === false;
+        $needsWrite = $current === ''
+            || strpos($current, 'RemoveHandler') === false
+            || strpos($current, 'X-Content-Type-Options') === false;
     }
     if ($needsWrite) {
         $rules = <<<'HT'
@@ -72,6 +108,9 @@ function uploads_guard(): void
   Require all denied
 </FilesMatch>
 AddType image/svg+xml .svg
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
 HT;
         @file_put_contents($htaccess, $rules . PHP_EOL);
     }
@@ -95,15 +134,15 @@ function handle_upload(string $field = 'file'): ?array
         return null;
     }
     if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-        fail(413, 'File too large — the maximum size is 5 MB.');
+        fail(413, 'File too large — the maximum size is ' . upload_limit_mb() . ' MB.');
     }
     if ($error !== UPLOAD_ERR_OK) {
         fail(400, 'Upload failed. Please try again.');
     }
 
-    $max = (int) cfg('max_upload_bytes', 5 * 1024 * 1024);
+    $max = upload_limit_bytes();
     if ((int) $file['size'] > $max) {
-        fail(413, 'File too large — the maximum size is 5 MB.');
+        fail(413, 'File too large — the maximum size is ' . upload_limit_mb() . ' MB.');
     }
 
     $originalName = (string) ($file['name'] ?? 'file');
@@ -142,6 +181,9 @@ function handle_upload(string $field = 'file'): ?array
     $expectedExt = $mimeMap[$mime];
     if ($extMap[$originalExt] !== $expectedExt) {
         fail(415, 'Only PNG, JPG, WebP, SVG or PDF files are allowed.');
+    }
+    if ($expectedExt === 'svg') {
+        assert_safe_svg((string) @file_get_contents($tmp));
     }
 
     uploads_guard();
