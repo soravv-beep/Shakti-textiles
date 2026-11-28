@@ -45,6 +45,10 @@ return [
         'pass'        => '',
         'sqlite_path' => __DIR__ . '/data/shakti.sqlite',
         'charset'     => 'utf8mb4',
+        /* false on the live site: if MySQL is misconfigured, fail with a real
+           error instead of silently serving an empty SQLite catalogue.
+           Keep true locally so the API still runs without MySQL. */
+        'allow_sqlite_fallback' => false,
     ],
 
     /* Writable folders. On Hostinger: public_html/api/data + public_html/uploads */

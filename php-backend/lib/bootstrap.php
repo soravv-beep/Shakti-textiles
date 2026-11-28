@@ -33,6 +33,8 @@ function php_defaults(): array
             'pass'        => getenv('DB_PASS') ?: '',
             'sqlite_path' => getenv('DB_SQLITE_PATH') ?: PHPB_ROOT . '/data/shakti.sqlite',
             'charset'     => 'utf8mb4',
+            /* DB_ALLOW_SQLITE_FALLBACK=0 → a MySQL failure is a real error. */
+            'allow_sqlite_fallback' => getenv('DB_ALLOW_SQLITE_FALLBACK') !== '0',
         ],
         'data_dir'         => getenv('DATA_DIR') ?: PHPB_ROOT . '/data',
         'uploads_dir'      => getenv('UPLOADS_DIR') ?: dirname(PHPB_ROOT) . '/uploads',

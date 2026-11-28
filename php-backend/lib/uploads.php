@@ -44,17 +44,33 @@ function uploads_guard(): void
 {
     $dir = uploads_dir();
     $htaccess = $dir . '/.htaccess';
-    if (!is_file($htaccess)) {
+    /* Rewrite when the file is missing OR was written by an older version
+       (no RemoveHandler line) — a stale rule set on an upgraded host would
+       keep answering 500 for every uploaded file under PHP-FPM/LiteSpeed. */
+    $needsWrite = !is_file($htaccess);
+    if (!$needsWrite) {
+        $current = (string) @file_get_contents($htaccess);
+        $needsWrite = $current === '' || strpos($current, 'RemoveHandler') === false;
+    }
+    if ($needsWrite) {
         $rules = <<<'HT'
 # Uploaded files are data, never code.
-php_flag engine off
+# php_flag only exists under mod_php; on PHP-FPM/LiteSpeed an unguarded
+# php_flag makes the server answer 500 for every file in this folder.
 <IfModule mod_php.c>
   php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+# FPM/CGI hosts: strip the handlers instead of relying on php_flag.
+<IfModule mod_mime.c>
+  RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phps .pl .py .cgi .sh
+  RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phps
 </IfModule>
 <FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phps|pl|py|cgi|sh|htaccess)$">
   Require all denied
 </FilesMatch>
-Options -ExecCGI -Indexes
 AddType image/svg+xml .svg
 HT;
         @file_put_contents($htaccess, $rules . PHP_EOL);
@@ -132,7 +148,21 @@ function handle_upload(string $field = 'file'): ?array
     $dir = uploads_dir();
     $safeField = preg_replace('/[^a-z0-9]/i', '', $field) ?: 'file';
     $filename = $safeField . '-' . bin2hex(random_bytes(8)) . '.' . $expectedExt;
-    $stored = $manual ? @rename($tmp, $dir . '/' . $filename) : move_uploaded_file($tmp, $dir . '/' . $filename);
+    $target = $dir . '/' . $filename;
+    if ($manual) {
+        // Bodies we parsed ourselves land in the system temp dir, which can be
+        // a different filesystem (open_basedir / tmpfs on shared hosts), and
+        // rename() fails across devices — fall back to copy + unlink.
+        $stored = @rename($tmp, $target);
+        if (!$stored) {
+            $stored = @copy($tmp, $target);
+            if ($stored) {
+                @unlink($tmp);
+            }
+        }
+    } else {
+        $stored = move_uploaded_file($tmp, $target);
+    }
     if (!$stored) {
         error_log('[upload] cannot write to ' . $dir . ' — check permissions (chmod 775).');
         fail(500, 'Could not store the uploaded file. Please contact the site administrator.');

@@ -81,7 +81,7 @@ when no `config.php` exists — so rename it aside for the test, or just edit it
 
 ```bash
 DB_DRIVER=mysql DB_HOST=127.0.0.1 DB_PORT=3307 DB_NAME=shakti_php_test \
-DB_USER=root DB_PASS= \
+DB_USER=root DB_PASS= DB_ALLOW_SQLITE_FALLBACK=0 \
 JWT_SECRET=local-dev-secret-0123456789abcdef0123456789abcdef \
 APP_ENV=development \
 php migrate.php --force
@@ -174,6 +174,10 @@ Design choices:
   PATCH, so `bootstrap.php` does it manually (the admin forms depend on it).
 * Foreign `Origin` → 403, before auth runs. `OPTIONS` → 204.
 * Production refuses to issue a token if `JWT_SECRET` is missing or under 32 chars.
+* `db.allow_sqlite_fallback => false` on the host: a wrong MySQL password then
+  answers 500 with a `[db] MySQL connection failed…` log line instead of quietly
+  serving an empty SQLite catalogue. Local dev keeps the fallback (or set
+  `DB_ALLOW_SQLITE_FALLBACK=0` to reproduce production).
 * `migrate.php` over HTTP needs `migrate_key` configured **and** matched via
   `?key=`; with no key set the endpoint is disabled (403). CLI runs are
   unaffected. This is why the guide can safely ask you to upload the file.

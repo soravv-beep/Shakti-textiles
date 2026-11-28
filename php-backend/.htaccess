@@ -18,8 +18,8 @@
   FallbackResource /api/index.php
 </IfModule>
 
-# Block direct access to code, config, SQL and data files.
-<FilesMatch "\.(sql|sqlite|sqlite3|db|json|md|log|lock|ini|example\.php)$">
+# Block direct access to code, config, SQL, data and shell files.
+<FilesMatch "\.(sql|sqlite|sqlite3|db|json|md|log|lock|ini|sh|example\.php)$">
   Require all denied
 </FilesMatch>
 <Files "config.php">
@@ -35,4 +35,7 @@
   AddOutputFilterByType DEFLATE application/json
 </IfModule>
 
-Options -Indexes
+# Options is denied outright on some shared hosts (AllowOverride FileInfo).
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>

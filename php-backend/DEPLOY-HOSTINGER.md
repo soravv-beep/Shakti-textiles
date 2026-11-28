@@ -56,7 +56,10 @@ Hostinger's file manager (or SFTP/`scp`) — the final layout must be exactly:
 
 Notes:
 
-* Upload **`client/dist/*`**, not the `client/` source folder.
+* Upload **`client/dist/*`**, not the `client/` source folder. The ready-made
+  `deploy/shakti-hostinger-php.zip` contains exactly this layout (dist at the
+  zip root, `api/` and `uploads/` beside it): upload it **into `public_html`**
+  and extract — nothing extra to rename except `api/config.php`.
 * Do **not** upload `php-backend/data/*.sqlite`, `data/migrate.lock` or any
   local `config.php` (gitignored anyway).
 * `uploads/` is a sibling of `api/`, which is why the API config says
@@ -227,7 +230,8 @@ The database is the site now:
 | Symptom | Cause / fix |
 |---|---|
 | `/api/health` returns HTML or 404 | `api/.htaccess` missing, or `mod_rewrite` off — the `FallbackResource` block covers that |
-| `driver: "sqlite"` in production | MySQL connection failed; check name/user/pass and that `pdo_mysql` is enabled. The error is in the PHP error log |
+| `driver: "sqlite"` in production | MySQL connection failed; check name/user/pass and that `pdo_mysql` is enabled. The error is in the PHP error log. Set `'allow_sqlite_fallback' => false` (as in `config.example.php`) and the API answers **500** instead, with the reason in the log |
+| Every image under `/uploads` returns 500 | an old copy of `uploads/.htaccess` with a bare `php_flag` on a PHP-FPM host — delete that file, the API rewrites it with `mod_php` guards on the next upload |
 | Login returns 500 "JWT_SECRET is missing or too weak" | set a 32+ char `jwt_secret` |
 | Login works, but the cookie is dropped | SSL not active yet, or `client_origin` doesn't match the exact origin (scheme + host, no trailing slash) |
 | 403 on every API call | your browser sent a different `Origin`; add it to `client_origin` |

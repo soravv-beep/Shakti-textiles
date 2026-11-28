@@ -26,11 +26,17 @@
   RewriteCond %{REQUEST_URI} ^/api/
   RewriteRule ^ - [L]
 
+  # A missing uploaded file must 404 — without this the SPA fallback answers
+  # /uploads/missing.jpg with index.html and 200, so <img> error handling and
+  # uptime checks can never tell that the file is gone.
+  RewriteCond %{REQUEST_URI} ^/uploads/
+  RewriteRule ^ - [L]
+
   RewriteRule ^ index.html [QSA,L]
 </IfModule>
 
 # ── 3. Block anything that should never be served ────────────────────────
-<FilesMatch "\.(sql|sqlite|sqlite3|db|json|md|log|lock|ini|bak|sh|example\.php)$">
+<FilesMatch "\.(sql|sqlite|sqlite3|db|md|log|lock|ini|bak|sh|env|example\.php)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^(config\.php|shakti-config\.php)$">
@@ -45,16 +51,25 @@
   AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
 </IfModule>
 
+# NB: Header needs mod_headers, ExpiresDefault needs mod_expires — keep them in
+# separate guards, or a host with only one of the two answers 500.
 <IfModule mod_expires.c>
   ExpiresActive On
   # Vite fingerprints these filenames, so they can be cached forever.
   <FilesMatch "\.(js|css|woff2|woff|ttf|svg|png|jpg|jpeg|webp|avif|ico)$">
     ExpiresDefault "access plus 1 year"
-    Header set Cache-Control "public, immutable"
   </FilesMatch>
   # index.html must always be revalidated so new deploys show up immediately.
   <FilesMatch "index\.html$">
     ExpiresDefault "access plus 0 seconds"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2|woff|ttf|svg|png|jpg|jpeg|webp|avif|ico)$">
+    Header set Cache-Control "public, immutable"
+  </FilesMatch>
+  <FilesMatch "index\.html$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>

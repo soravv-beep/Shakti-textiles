@@ -30,6 +30,13 @@ final class DB
             self::$pdo = self::connectMysql();
             self::$driver = 'mysql';
         } catch (Throwable $e) {
+            /* Production sets db.allow_sqlite_fallback = false: a host with a
+               wrong MySQL password must fail loudly instead of quietly serving
+               an empty local SQLite catalogue. */
+            if (!boolish(cfg('db.allow_sqlite_fallback', true))) {
+                error_log('[db] MySQL connection failed and fallback is disabled: ' . $e->getMessage());
+                throw new RuntimeException('Database unavailable: ' . $e->getMessage(), 0, $e);
+            }
             error_log('[db] MySQL connection failed: ' . $e->getMessage() . ' — falling back to SQLite.');
             self::$pdo = self::connectSqlite();
             self::$driver = 'sqlite';
