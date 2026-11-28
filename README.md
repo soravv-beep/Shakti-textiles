@@ -65,6 +65,19 @@ The admin UI lives at `/admin` and is intentionally **not linked** from public n
     └── uploads/               product images + certificate PDFs (multer)
 ```
 
+### Production target: Hostinger shared hosting (PHP + MySQL)
+
+Shared hosting has **no Node.js process**, so the API also exists as plain PHP in
+**`php-backend/`** — same routes, same JSON contract, same validation messages
+(`/api/*`, `{success,data}`, `errors:[{field,message}]`). The React client needs
+no changes: `client/src/lib/api.js` already calls same-origin `/api`.
+
+* Deploy steps: **[`php-backend/DEPLOY-HOSTINGER.md`](php-backend/DEPLOY-HOSTINGER.md)**
+* Backend reference: **[`php-backend/README.md`](php-backend/README.md)**
+
+> `server/` (Node + Express) is **legacy**: kept as the reference implementation
+> and for VPS/Render deployments, but it is not what the live site runs on.
+
 ### Design system (enforced in `tailwind.config.js` + `index.css`)
 
 | Token | Hex | Use |
@@ -130,7 +143,12 @@ success toast + reset on 200 → friendly retry state on failure. No silent fail
 
 ## Deployment
 
-### Recommended: one Render service (API + built client)
+### Live: Hostinger shared hosting — PHP + MySQL
+
+Use **`php-backend/`** plus `client/dist`. Full walkthrough:
+[`php-backend/DEPLOY-HOSTINGER.md`](php-backend/DEPLOY-HOSTINGER.md).
+
+### Node alternative: one Render service (API + built client)
 
 The Express app serves `client/dist` itself, so there is no separate frontend
 to configure and no CORS to get wrong.

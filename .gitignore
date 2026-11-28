@@ -15,3 +15,12 @@ server/data/
 # Local UI review captures and deploy staging bundles
 deploy/
 screenshots/
+
+# PHP backend (php-backend/) — runtime artefacts, never commit
+php-backend/config.php
+php-backend/data/
+php-backend/uploads/
+php-backend/**/*.lock
+
+# Portable toolchain used only for local PHP/MySQL testing
+.tools/

@@ -1,0 +1,143 @@
+<?php
+/**
+ * Uploads — whitelisted mime+extension, 5 MB cap, random filenames, and a
+ * .htaccess in the uploads folder that stops PHP from ever executing there.
+ * Field names mirror the Express routes:
+ *   products / hero-slides → "image"    certificates / media → "file"
+ */
+
+declare(strict_types=1);
+
+function uploads_dir(): string
+{
+    $dir = rtrim((string) cfg('uploads_dir', dirname(PHPB_ROOT) . '/uploads'), '/\\');
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+    }
+    return $dir;
+}
+
+function uploads_url(string $filename): string
+{
+    return rtrim((string) cfg('uploads_url', '/uploads'), '/') . '/' . $filename;
+}
+
+/** Mime => canonical extension (SVG needs an explicit entry, finfo says image/svg+xml). */
+function upload_mime_map(): array
+{
+    return [
+        'image/png'     => 'png',
+        'image/jpeg'    => 'jpg',
+        'image/pjpeg'   => 'jpg',
+        'image/webp'    => 'webp',
+        'image/svg+xml' => 'svg',
+        'application/pdf' => 'pdf',
+    ];
+}
+
+function upload_extension_map(): array
+{
+    return ['png' => 'png', 'jpg' => 'jpg', 'jpeg' => 'jpg', 'webp' => 'webp', 'svg' => 'svg', 'pdf' => 'pdf'];
+}
+
+function uploads_guard(): void
+{
+    $dir = uploads_dir();
+    $htaccess = $dir . '/.htaccess';
+    if (!is_file($htaccess)) {
+        $rules = <<<'HT'
+# Uploaded files are data, never code.
+php_flag engine off
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phps|pl|py|cgi|sh|htaccess)$">
+  Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes
+AddType image/svg+xml .svg
+HT;
+        @file_put_contents($htaccess, $rules . PHP_EOL);
+    }
+}
+
+/**
+ * Handles one uploaded file. Returns ['url'=>…, 'name'=>…] or null when the
+ * field was empty. Bad type → 415, too large → 413 (same as the Node app).
+ */
+function handle_upload(string $field = 'file'): ?array
+{
+    if (!isset($_FILES[$field])) {
+        return null;
+    }
+    $file = $_FILES[$field];
+    if (is_array($file['name'])) {
+        fail(400, 'Only one file can be uploaded at a time.');
+    }
+    $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($error === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+        fail(413, 'File too large — the maximum size is 5 MB.');
+    }
+    if ($error !== UPLOAD_ERR_OK) {
+        fail(400, 'Upload failed. Please try again.');
+    }
+
+    $max = (int) cfg('max_upload_bytes', 5 * 1024 * 1024);
+    if ((int) $file['size'] > $max) {
+        fail(413, 'File too large — the maximum size is 5 MB.');
+    }
+
+    $originalName = (string) ($file['name'] ?? 'file');
+    $originalExt = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+    $extMap = upload_extension_map();
+    if (!isset($extMap[$originalExt])) {
+        fail(415, 'Only PNG, JPG, WebP, SVG or PDF files are allowed.');
+    }
+
+    $tmp = (string) ($file['tmp_name'] ?? '');
+    $manual = !empty($file['manual']); // parsed from a multipart PATCH body
+    if ($tmp === '' || (!is_uploaded_file($tmp) && !$manual)) {
+        fail(400, 'Upload failed. Please try again.');
+    }
+
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo !== false) {
+            $mime = (string) finfo_file($finfo, $tmp);
+            finfo_close($finfo);
+        }
+    }
+    if ($mime === '' && function_exists('mime_content_type')) {
+        $mime = (string) mime_content_type($tmp);
+    }
+    if ($mime === '') {
+        // Fall back to the claimed type only when nothing can sniff the file.
+        $mime = (string) ($file['type'] ?? '');
+    }
+    $mimeMap = upload_mime_map();
+    $mime = strtolower(trim(explode(';', $mime)[0]));
+    if (!isset($mimeMap[$mime])) {
+        fail(415, 'Only PNG, JPG, WebP, SVG or PDF files are allowed.');
+    }
+    $expectedExt = $mimeMap[$mime];
+    if ($extMap[$originalExt] !== $expectedExt) {
+        fail(415, 'Only PNG, JPG, WebP, SVG or PDF files are allowed.');
+    }
+
+    uploads_guard();
+    $dir = uploads_dir();
+    $safeField = preg_replace('/[^a-z0-9]/i', '', $field) ?: 'file';
+    $filename = $safeField . '-' . bin2hex(random_bytes(8)) . '.' . $expectedExt;
+    $stored = $manual ? @rename($tmp, $dir . '/' . $filename) : move_uploaded_file($tmp, $dir . '/' . $filename);
+    if (!$stored) {
+        error_log('[upload] cannot write to ' . $dir . ' — check permissions (chmod 775).');
+        fail(500, 'Could not store the uploaded file. Please contact the site administrator.');
+    }
+    @chmod($dir . '/' . $filename, 0644);
+
+    return ['url' => uploads_url($filename), 'name' => $originalName];
+}

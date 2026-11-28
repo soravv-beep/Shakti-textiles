@@ -1,0 +1,67 @@
+# Shakti Global Tex — public_html/.htaccess
+# Copy this file to public_html/.htaccess (rename it to exactly ".htaccess").
+#
+# Layout on the host:
+#   public_html/         ← client/dist contents (index.html, assets/) + this file
+#   public_html/api/     ← php-backend (index.php, lib/, .htaccess)
+#   public_html/uploads/ ← uploaded product images / certificates (writable)
+#   ../shakti-config.php ← secrets, OUTSIDE public_html
+
+# ── 1. Force HTTPS (Hostinger's free SSL) ────────────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# ── 2. SPA fallback: unknown paths → index.html ──────────────────────────
+# Only known files are bypassed: the client has no extensionless assets, and
+# a directory check would 301 /products → /products/ (React Router breaks).
+<IfModule mod_rewrite.c>
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  RewriteCond %{REQUEST_URI} ^/api/
+  RewriteRule ^ - [L]
+
+  RewriteRule ^ index.html [QSA,L]
+</IfModule>
+
+# ── 3. Block anything that should never be served ────────────────────────
+<FilesMatch "\.(sql|sqlite|sqlite3|db|json|md|log|lock|ini|bak|sh|example\.php)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(config\.php|shakti-config\.php)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_autoindex.c>
+  Options -Indexes
+</IfModule>
+
+# ── 4. Compression + caching for the built assets ────────────────────────
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  # Vite fingerprints these filenames, so they can be cached forever.
+  <FilesMatch "\.(js|css|woff2|woff|ttf|svg|png|jpg|jpeg|webp|avif|ico)$">
+    ExpiresDefault "access plus 1 year"
+    Header set Cache-Control "public, immutable"
+  </FilesMatch>
+  # index.html must always be revalidated so new deploys show up immediately.
+  <FilesMatch "index\.html$">
+    ExpiresDefault "access plus 0 seconds"
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# ── 5. Basic hardening ───────────────────────────────────────────────────
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
