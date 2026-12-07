@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Sabse pehle load hoti hai. config.php padhti hai,
+//    request body/JSON response, size guard aur client IP sambhalti hai. ───
 /**
  * Bootstrap — config loading, JSON helpers, request/response plumbing.
  * Every entry point (index.php, migrate.php) includes this first.

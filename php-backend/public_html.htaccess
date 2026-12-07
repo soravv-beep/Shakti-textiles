@@ -1,3 +1,7 @@
+# ── YE FILE KYA HAI: Site root (public_html) ke rules. HTTPS force, clean
+#    URLs (React Router), security headers, asset cache, /admin noindex.
+#    Upload karte waqt iska naam sirf ".htaccess" rakhna hai.
+#
 # Shakti Global Tex — public_html/.htaccess
 # Copy this file to public_html/.htaccess (rename it to exactly ".htaccess").
 #

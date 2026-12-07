@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Form input checking. Galat field pe 422 error aur
+//    {field, message} list banata hai. ────────────────────────────────────
 /**
  * Validation — mirrors the express-validator chains in server/src/routes/index.js,
  * including the exact user-facing messages and the 422 payload shape:

@@ -1,3 +1,6 @@
+# ── YE FILE KYA HAI: api folder ke rules. Har /api/* request index.php pe
+#    bhejta hai, aur lib/ seed/ data/ ko browser se block karta hai.
+#
 # Shakti Global Tex — PHP API (public_html/api/.htaccess)
 # Routes every /api/* request to index.php, blocks internals, and never
 # lets PHP run inside the data folder.

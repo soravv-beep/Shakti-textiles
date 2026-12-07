@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Ek baar chalne wali import script — seed/store.json ka
+//    data DB me daalti hai (43 products, admin, content...). Lock lagti hai. ─
 /**
  * One-time migration — imports seed/store.json into MySQL (or SQLite).
  * ---------------------------------------------------------------------

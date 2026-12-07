@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: API ka main darwaza. Har /api/* request yahin aati hai;
+//    routes.php se sahi function bulata hai aur JSON reply bhejta hai. ──────
 /**
  * Shakti Global Tex — PHP API front controller.
  * Deployed at public_html/api/index.php; every /api/* request is rewritten here.

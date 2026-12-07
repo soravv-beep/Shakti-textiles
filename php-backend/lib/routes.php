@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Saare API URLs ki list — kaunsa path, kaunsa method,
+//    kaunsa function chalega. Naya endpoint yahin add hota hai. ──────────
 /**
  * Routes — a 1:1 mirror of server/src/routes/index.js.
  * Same paths, same methods, same bodies, same response shapes.

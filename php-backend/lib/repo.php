@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Asli data ka kaam. Products, enquiries, admins,
+//    content — sab DB reads/writes isi file me hain. ─────────────────────
 /**
  * Repository — the PHP twin of server/src/services/data.js.
  * Every controller/handler talks only to these functions, so the API contract

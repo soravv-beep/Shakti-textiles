@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Settings ka SAMPLE. Iski copy banake config.php karo
+//    aur DB / mail / JWT secret / migrate_key bharo. Secrets commit na karo. ─
 /**
  * Shakti Global Tex — PHP backend configuration (example)
  * ------------------------------------------------------

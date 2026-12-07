@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: File upload (product image / certificate PDF). Size +
+//    mime check, safe random naam, uploads folder me PHP na chale. ────────
 /**
  * Uploads — whitelisted mime+extension, 5 MB cap, random filenames, and a
  * .htaccess in the uploads folder that stops PHP from ever executing there.

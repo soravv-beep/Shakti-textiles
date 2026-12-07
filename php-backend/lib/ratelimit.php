@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Spam/brute-force rok. Ek IP se 15 min me 20 se zyada
+//    request par 429. File-based, DB ke bina bhi chalta hai. ─────────────
 /**
  * File-based rate limiting — 20 requests / 15 minutes / IP on login, /enquiry
  * and /contact, matching the express-rate-limit setup. No database needed, so

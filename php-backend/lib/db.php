@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Database connection (PDO) + saari tables ka structure.
+//    Primary MySQL, fallback SQLite (sirf local testing ke liye). ──────────
 /**
  * Database layer — PDO with prepared statements only.
  * Driver: MySQL (Hostinger) with an automatic SQLite fallback.

@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Admin login/session. JWT token httpOnly cookie me rakhta
+//    hai, password bcrypt hash se check karta hai. ─────────────────────────
 /**
  * Auth — JWT (HS256) in an httpOnly cookie, bcrypt password hashes.
  * Mirrors server/src/middleware/auth.js: same payload, same cookie name,

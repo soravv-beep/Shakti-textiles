@@ -1,4 +1,6 @@
 <?php
+// ── YE FILE KYA HAI: Email bhejna — admin ko enquiry alert, customer ko
+//    confirmation. PHP mail() ya SMTP dono chalta hai. ───────────────────
 /**
  * Mail — PHP mail() by default, optional SMTP (AUTH LOGIN, TLS/SSL).
  * Mirrors server/src/services/mailer.js: enquiry alert to ENQUIRY_NOTIFY_EMAIL,
