@@ -27,11 +27,11 @@ chalte hain, koi root dependency nahi hai.
 │   └── src/
 │       ├── main.jsx            router + query client + error boundary
 │       ├── App.jsx             route table + per-route meta
-│       ├── lib/api.js          TanStack Query hooks for every /api endpoint
+│       ├── lib/api.js          data hooks — local content, same { success, data } shape
+│       ├── data/site.js        ⭐ site content (products, stats, copy) — edit here
 │       ├── context/            enquiry modal state
 │       ├── components/         home sections, layout, product card, enquiry, ui
-│       └── pages/              Home, Products, ProductDetail, About, Contact,
-│                               404 + admin/* (login, layout, CRUD screens)
+│       └── pages/              Home, Products, ProductDetail, About, Contact, 404
 ├── netlify.toml                static deploy: build client, SPA fallback
 └── screenshots/                UI captures used for review
 ```
@@ -66,21 +66,21 @@ files. Upload that folder to any static host and make sure unknown routes fall
 back to `index.html` (React Router deep links such as `/products/rugs` need it).
 `netlify.toml` already does this for Netlify.
 
-## State of the API
+## Editing content
 
-The backend (Node/Express API and the plain-PHP API for Hostinger) has been
-removed from this repo. The frontend still calls `/api/*` through
-`client/src/lib/api.js`, so public sections fall back to their loading/empty
-states and `/admin` cannot sign in until an API is provided again. Whoever
-rebuilds the backend needs the same contract:
+There is no API any more: every page reads its data from
+**`client/src/data/site.js`** — products, industries, stat numbers,
+testimonials, certificates, hero slides and the editable page copy under
+`siteContent.*`. Change a value there and run `npm run build` to publish it.
 
-* `GET /api/health`, `/api/products`, `/api/products/:slug`, `/api/industries`,
-  `/api/stats`, `/api/testimonials`, `/api/certificates`, `/api/hero-slides`,
-  `/api/site-content/:key`
-* `POST /api/enquiry`, `POST /api/contact` — validation errors as
-  `{ errors: [{ field, message }] }`
-* admin session + CRUD endpoints used by `client/src/pages/admin/*`
+`client/src/lib/api.js` keeps the hook names and the `{ success, data }`
+envelope the old API returned, so pages never had to change. If a real backend
+comes back, rewrite only that file and point it at the new endpoints.
 
-Responses are read as `{ success, data }`. The full backend, the Hostinger
-upload bundle and its docs remain in git history (before commit
-`698a4da`) if they are needed as a reference.
+The enquiry and contact forms validate in the browser and then show the success
+message locally — **nothing is sent anywhere** until a backend or a form service
+is connected. The `/admin` console is gone with the backend; content edits now
+happen in `site.js`.
+
+The old backend (Node/Express API, the PHP API for Hostinger, the upload bundle)
+remains in git history before commit `698a4da`.

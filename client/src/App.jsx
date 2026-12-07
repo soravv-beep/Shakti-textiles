@@ -11,19 +11,6 @@ import ProductDetail from './pages/ProductDetail.jsx';
 import About from './pages/About.jsx';
 import Contact from './pages/Contact.jsx';
 import NotFound from './pages/NotFound.jsx';
-import AdminLogin from './pages/admin/AdminLogin.jsx';
-import AdminLayout from './pages/admin/AdminLayout.jsx';
-import AdminEnquiries from './pages/admin/AdminEnquiries.jsx';
-import AdminContacts from './pages/admin/AdminContacts.jsx';
-import AdminProducts from './pages/admin/AdminProducts.jsx';
-import AdminTestimonials from './pages/admin/AdminTestimonials.jsx';
-import AdminStats from './pages/admin/AdminStats.jsx';
-import AdminCertificates from './pages/admin/AdminCertificates.jsx';
-import AdminHero from './pages/admin/AdminHero.jsx';
-import AdminIndustries from './pages/admin/AdminIndustries.jsx';
-import AdminContent from './pages/admin/AdminContent.jsx';
-import AdminAccounts from './pages/admin/AdminAccounts.jsx';
-
 /* One index.html serves every route, so the browser tab, the search snippet
    and the canonical URL are set here instead of in the HTML file. */
 const META = {
@@ -66,20 +53,17 @@ function setMeta(name, content) {
 function RouteMeta() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const isAdmin = pathname.startsWith('/admin');
     const meta = META[pathname] || (pathname.startsWith('/products/') ? META['/products'] : null);
-    document.title = isAdmin
-      ? 'Admin console | Shakti Global Tex'
-      : (meta?.title || 'Page not found | Shakti Global Tex');
-    setMeta('description', isAdmin ? '' : (meta?.description || ''));
-    setMeta('robots', meta && !isAdmin ? 'index, follow' : 'noindex, follow');
+    document.title = meta?.title || 'Page not found | Shakti Global Tex';
+    setMeta('description', meta?.description || '');
+    setMeta('robots', meta ? 'index, follow' : 'noindex, follow');
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', `https://shaktiglobaltex.com${isAdmin ? '/admin' : pathname}`);
+    canonical.setAttribute('href', `https://shaktiglobaltex.com${pathname}`);
   }, [pathname]);
   return null;
 }
@@ -96,39 +80,6 @@ function ScrollToTop() {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
-  const isAdmin = pathname.startsWith('/admin');
-
-  if (isAdmin) {
-    return (
-      <div className="min-h-screen bg-blush">
-        <ScrollToTop />
-        <RouteMeta />
-        <Routes>
-          {/* One /admin branch: index = login, everything else sits behind
-              AdminLayout's session guard. */}
-          <Route path="/admin">
-            <Route index element={<AdminLogin />} />
-            <Route element={<AdminLayout />}>
-              <Route path="enquiries" element={<AdminEnquiries />} />
-              <Route path="contacts" element={<AdminContacts />} />
-              <Route path="products" element={<AdminProducts />} />
-              <Route path="testimonials" element={<AdminTestimonials />} />
-              <Route path="stats" element={<AdminStats />} />
-              <Route path="certificates" element={<AdminCertificates />} />
-              <Route path="hero" element={<AdminHero />} />
-              <Route path="industries" element={<AdminIndustries />} />
-              <Route path="content" element={<AdminContent />} />
-              <Route path="accounts" element={<AdminAccounts />} />
-            </Route>
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        <ToastViewport />
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-blush">
       <ScrollToTop />

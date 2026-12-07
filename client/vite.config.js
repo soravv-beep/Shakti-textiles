@@ -10,10 +10,6 @@ export default defineConfig({
     // ye ek hi kaam karta hai: "destroy is not a function" jaise stale-HMR
     // crashes hamesha ke liye khatam.
     headers: { 'Cache-Control': 'no-store' },
-    proxy: {
-      '/api': 'http://localhost:5000',
-      '/uploads': 'http://localhost:5000',
-    },
   },
   preview: {
     port: 4173,

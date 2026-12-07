@@ -1,226 +1,104 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+/**
+ * Data hooks for the frontend-only build.
+ *
+ * There is no API any more: every hook below answers from the static content in
+ * `src/data/site.js` and returns the same `{ success, data }` envelope the
+ * components already expect, so no page/component had to change.
+ *
+ * When a real backend comes back, only this file needs rewriting: keep the
+ * exported hook names and the envelope, and swap the local lookups for fetches.
+ */
+import { useQuery, useMutation } from '@tanstack/react-query';
+import {
+  products,
+  industries,
+  stats,
+  testimonials,
+  certificates,
+  heroSlides,
+  siteContent,
+} from '../data/site.js';
 
-const BASE = import.meta.env.VITE_API_URL || '';
-const jsonHeaders = { 'Content-Type': 'application/json' };
+const ok = (data) => ({ success: true, data });
+/* Same microtask delay a resolved promise has, so loading states behave the
+   same way they did with a network round trip (skeletons never flash). */
+const resolve = (data) => Promise.resolve(ok(data));
+const CACHE = { staleTime: Infinity, gcTime: Infinity };
 
-async function request(path, { method = 'GET', body, isForm = false } = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    credentials: 'include',
-    headers: isForm ? undefined : jsonHeaders,
-    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
+function filterProducts(params = {}) {
+  const { category, industry, certification, featured, search } = params;
+  const needle = String(search || '').trim().toLowerCase();
+  return products.filter((p) => {
+    if (category && p.category !== category) return false;
+    if (industry && !(p.industries ?? []).includes(industry)) return false;
+    if (certification && !(p.certifications ?? []).includes(certification)) return false;
+    if (featured && p.featured !== true) return false;
+    if (needle) {
+      const haystack = [p.name, p.category, p.shortDescription, p.description, ...(p.tags ?? [])]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(needle)) return false;
+    }
+    return true;
   });
-  let payload = null;
-  try { payload = await res.json(); } catch { /* non-JSON */ }
-  if (!res.ok) {
-    const err = new Error(payload?.message || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.fields = payload?.errors;
-    throw err;
-  }
-  return payload;
 }
 
 /* ── Public queries ────────────────────────────────────── */
-export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => request('/api/stats') });
-export const useProducts = (params = {}) => {
-  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== false)).toString();
-  return useQuery({ queryKey: ['products', params], queryFn: () => request(`/api/products?${qs}`) });
-};
-export const useProduct = (slug) => useQuery({ queryKey: ['product', slug], queryFn: () => request(`/api/products/${slug}`), enabled: !!slug });
-export const useIndustries = () => useQuery({ queryKey: ['industries'], queryFn: () => request('/api/industries') });
-export const useTestimonials = (all = false) => useQuery({ queryKey: ['testimonials', all], queryFn: () => request(`/api/testimonials${all ? '?all=true' : ''}`) });
-export const useCertificates = () => useQuery({ queryKey: ['certificates'], queryFn: () => request('/api/certificates') });
-export const useHeroSlides = () => useQuery({ queryKey: ['hero-slides'], queryFn: () => request('/api/hero-slides') });
-export const useSiteContent = (key) => useQuery({ queryKey: ['site-content', key], queryFn: () => request(`/api/site-content/${key}`) });
+export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: () => resolve(stats), ...CACHE });
 
-/* ── Public mutations ──────────────────────────────────── */
-export const useSubmitEnquiry = () => useMutation({ mutationFn: (body) => request('/api/enquiry', { method: 'POST', body }) });
-export const useSubmitContact = () => useMutation({ mutationFn: (body) => request('/api/contact', { method: 'POST', body }) });
+export const useProducts = (params = {}) =>
+  useQuery({ queryKey: ['products', params], queryFn: () => resolve(filterProducts(params)), ...CACHE });
 
-/* ── Admin auth ────────────────────────────────────────── */
-export const adminLogin = (body) => request('/api/auth/login', { method: 'POST', body });
-export const adminLogout = () => request('/api/auth/logout', { method: 'POST' });
-export const adminMe = () => request('/api/auth/me');
-export const useAdminMe = () => useQuery({ queryKey: ['admin-me'], queryFn: adminMe, retry: false });
+export const useProduct = (slug) =>
+  useQuery({
+    queryKey: ['product', slug],
+    queryFn: () => {
+      const product = products.find((p) => p.slug === slug);
+      if (!product) {
+        const err = new Error('Product not found');
+        err.status = 404;
+        throw err;
+      }
+      return ok(product);
+    },
+    enabled: !!slug,
+    retry: false,
+    ...CACHE,
+  });
 
-/* ── Admin accounts (add/remove admins, passwords) ─────── */
-export const useAdminAccounts = () => useQuery({ queryKey: ['admin-accounts'], queryFn: () => request('/api/admin/accounts') });
-export const useAdminAccountMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['admin-accounts'] });
-  const create = useMutation({
-    mutationFn: (body) => request('/api/admin/accounts', { method: 'POST', body }),
-    onSuccess: invalidate,
-  });
-  const changeOwnPassword = useMutation({
-    mutationFn: (body) => request('/api/admin/accounts/me/password', { method: 'PATCH', body }),
-    onSuccess: invalidate,
-  });
-  const resetPassword = useMutation({
-    mutationFn: ({ id, body }) => request(`/api/admin/accounts/${id}/password`, { method: 'PATCH', body }),
-    onSuccess: invalidate,
-  });
-  const remove = useMutation({
-    mutationFn: (id) => request(`/api/admin/accounts/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  });
-  return { create, changeOwnPassword, resetPassword, remove };
-};
+export const useIndustries = () => useQuery({ queryKey: ['industries'], queryFn: () => resolve(industries), ...CACHE });
 
-/* ── Admin queries/mutations ───────────────────────────── */
-export const useAdminEnquiries = (params = {}) => {
-  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
-  return useQuery({ queryKey: ['admin-enquiries', params], queryFn: () => request(`/api/admin/enquiries?${qs}`) });
-};
-export const useUpdateEnquiry = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, status }) => request(`/api/admin/enquiries/${id}`, { method: 'PATCH', body: { status } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-enquiries'] }),
+export const useTestimonials = (all = false) =>
+  useQuery({
+    queryKey: ['testimonials', all],
+    queryFn: () => resolve(all ? testimonials : testimonials.filter((t) => t.featured)),
+    ...CACHE,
   });
-};
 
-export const useAdminContacts = () => useQuery({ queryKey: ['admin-contacts'], queryFn: () => request('/api/admin/contacts') });
+export const useCertificates = () => useQuery({ queryKey: ['certificates'], queryFn: () => resolve(certificates), ...CACHE });
 
-export const useDeleteContact = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id) => request(`/api/admin/contacts/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-contacts'] }),
-  });
-};
+export const useHeroSlides = () => useQuery({ queryKey: ['hero-slides'], queryFn: () => resolve(heroSlides), ...CACHE });
 
-export const useDeleteEnquiry = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id) => request(`/api/admin/enquiries/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-enquiries'] }),
-  });
-};
+export const useSiteContent = (key) =>
+  useQuery({ queryKey: ['site-content', key], queryFn: () => resolve(siteContent[key] ?? null), ...CACHE });
 
-export const useAdminProducts = () => useQuery({ queryKey: ['admin-products'], queryFn: () => request('/api/admin/products') });
-export const useAdminProductMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-products'] });
-    qc.invalidateQueries({ queryKey: ['products'] });
-  };
-  const create = useMutation({
-    mutationFn: ({ body }) => request('/api/admin/products', { method: 'POST', body, isForm: body instanceof FormData }),
-    onSuccess: invalidate,
+/* ── Public forms ──────────────────────────────────────────
+   Nothing receives these submissions now. Both mutations keep the components'
+   success path (toast + reset) so the forms stay usable; wire them to an email
+   service or an API when one exists again. */
+export const useSubmitEnquiry = () =>
+  useMutation({
+    mutationFn: async () => ({
+      success: true,
+      message:
+        'Sample request submitted successfully. Our team will contact you within 24 hours.',
+    }),
   });
-  const update = useMutation({
-    mutationFn: ({ id, body }) => request(`/api/admin/products/${id}`, { method: 'PATCH', body, isForm: body instanceof FormData }),
-    onSuccess: invalidate,
-  });
-  const remove = useMutation({
-    mutationFn: (id) => request(`/api/admin/products/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  });
-  return { create, update, remove };
-};
 
-export const useAdminTestimonials = () => useQuery({ queryKey: ['admin-testimonials'], queryFn: () => request('/api/admin/testimonials') });
-export const useAdminTestimonialMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-testimonials'] });
-    qc.invalidateQueries({ queryKey: ['testimonials'] });
-  };
-  const create = useMutation({
-    mutationFn: (body) => request('/api/admin/testimonials', { method: 'POST', body }),
-    onSuccess: invalidate,
+export const useSubmitContact = () =>
+  useMutation({
+    mutationFn: async () => ({
+      success: true,
+      message: 'Message sent. We will get back to you within one business day.',
+    }),
   });
-  const remove = useMutation({
-    mutationFn: (id) => request(`/api/admin/testimonials/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  });
-  return { create, remove };
-};
-
-export const useAdminStats = () => useQuery({ queryKey: ['admin-stats'], queryFn: () => request('/api/admin/stats') });
-export const useAdminStatMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-stats'] });
-    qc.invalidateQueries({ queryKey: ['stats'] });
-  };
-  const update = useMutation({
-    mutationFn: ({ key, body }) => request(`/api/admin/stats/${key}`, { method: 'PATCH', body }),
-    onSuccess: invalidate,
-  });
-  return { update };
-};
-
-export const useAdminCertificates = () => useQuery({ queryKey: ['admin-certificates'], queryFn: () => request('/api/admin/certificates') });
-
-export const useAdminHeroSlides = () => useQuery({ queryKey: ['admin-hero-slides'], queryFn: () => request('/api/admin/hero-slides') });
-export const useAdminHeroSlideMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-hero-slides'] });
-    qc.invalidateQueries({ queryKey: ['hero-slides'] });
-  };
-  const create = useMutation({
-    mutationFn: ({ body }) => request('/api/admin/hero-slides', { method: 'POST', body, isForm: body instanceof FormData }),
-    onSuccess: invalidate,
-  });
-  const update = useMutation({
-    mutationFn: ({ id, body }) => request(`/api/admin/hero-slides/${id}`, { method: 'PATCH', body, isForm: body instanceof FormData }),
-    onSuccess: invalidate,
-  });
-  const remove = useMutation({
-    mutationFn: (id) => request(`/api/admin/hero-slides/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  });
-  return { create, update, remove };
-};
-
-export const useAdminSiteContent = () => useQuery({ queryKey: ['admin-site-content'], queryFn: () => request('/api/admin/site-content') });
-export const useAdminSiteContentMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-site-content'] });
-    qc.invalidateQueries({ queryKey: ['site-content'] });
-  };
-  const update = useMutation({
-    mutationFn: ({ key, body }) => request(`/api/admin/site-content/${key}`, { method: 'PUT', body }),
-    onSuccess: invalidate,
-  });
-  return { update };
-};
-
-export const useAdminIndustries = () => useQuery({ queryKey: ['admin-industries'], queryFn: () => request('/api/admin/industries') });
-export const useAdminIndustryMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-industries'] });
-    qc.invalidateQueries({ queryKey: ['industries'] });
-  };
-  const create = useMutation({
-    mutationFn: (body) => request('/api/admin/industries', { method: 'POST', body }),
-    onSuccess: invalidate,
-  });
-  const update = useMutation({
-    mutationFn: ({ id, body }) => request(`/api/admin/industries/${id}`, { method: 'PATCH', body }),
-    onSuccess: invalidate,
-  });
-  const remove = useMutation({
-    mutationFn: (id) => request(`/api/admin/industries/${id}`, { method: 'DELETE' }),
-    onSuccess: invalidate,
-  });
-  return { create, update, remove };
-};
-export const useAdminCertificateMutations = () => {
-  const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['admin-certificates'] });
-    qc.invalidateQueries({ queryKey: ['certificates'] });
-  };
-  const upsert = useMutation({
-    mutationFn: ({ key, body }) => request(`/api/admin/certificates/${key}`, { method: 'PUT', body }),
-    onSuccess: invalidate,
-  });
-  return { upsert };
-};
