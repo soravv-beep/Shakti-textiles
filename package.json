@@ -1,0 +1,12 @@
+{
+  "name": "shakti-textiles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shakti Global Tex — frontend only (React + Vite + Tailwind)",
+  "scripts": {
+    "dev": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "preview": "npm run preview --prefix client",
+    "install-all": "npm ci --prefix client"
+  }
+}

@@ -5,12 +5,14 @@ poufs, bathmats, throws — Panipat, India). This repo now contains **only the
 frontend**: the React SPA, its pages/components and the static images.
 
 ```bash
-cd client
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # → client/dist (static output)
-npm run preview  # serve the built output
+npm install --prefix client   # ya: cd client && npm install
+npm run dev                   # http://localhost:5173  (root se, client/ me chalta hai)
+npm run build                 # → client/dist (static output)
+npm run preview               # built output serve karta hai
 ```
+
+Root `package.json` sirf `client` ko forward karta hai — scripts `--prefix client`
+chalte hain, koi root dependency nahi hai.
 
 ---
 
