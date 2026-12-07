@@ -7,20 +7,7 @@ build/
 uploads/
 .DS_Store
 
-# Runtime data (enquiries, admin accounts, content edits) — public repo
-# pe na jaye. Server first run pe khud seed ho jata hai.
-server/data/
 .freebuff/
 
-# Local UI review captures and deploy staging bundles
-deploy/
+# Local UI review captures
 screenshots/
-
-# PHP backend (php-backend/) — runtime artefacts, never commit
-php-backend/config.php
-php-backend/data/
-php-backend/uploads/
-php-backend/**/*.lock
-
-# Portable toolchain used only for local PHP/MySQL testing
-.tools/
